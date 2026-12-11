@@ -61,6 +61,14 @@ textarea{min-height:90px;resize:vertical}
 .seg{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}.seg::-webkit-scrollbar{display:none}.seg button{flex:none}
 .row>input:not([style*=width]){flex:1;min-width:0;width:auto}.row>input:not([style*=width])~button{flex:none}
 .clab{fill:var(--ink);font-weight:600;font-size:10.5px;paint-order:stroke;stroke:var(--card);stroke-width:3.5px;stroke-linejoin:round}
+.dnav{display:inline-flex!important;align-items:center;background:var(--card2);border-radius:99px;padding:3px;gap:0!important}.dnav button{background:none!important;min-height:36px;min-width:38px!important;padding:0!important;border-radius:99px!important;font-size:18px}#dlabel{min-width:104px!important;font-size:15px;font-weight:600}
+#fab{position:fixed;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:6;display:flex;align-items:center;gap:6px;height:48px;padding:0 16px 0 14px;border-radius:99px;background:var(--acc);color:var(--accink);box-shadow:0 6px 20px rgba(0,0,0,.25);font-weight:700}#fab svg{width:22px;height:22px}
+.msg{padding:10px 12px;border-radius:16px;margin:8px 0;max-width:92%}.msg.u{background:var(--acc);color:var(--accink);margin-left:auto;width:fit-content}.msg.a{background:var(--card)}
+.act{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0 0;margin-top:8px;font-size:14px}.act.done{opacity:.75}
+.chatin{position:sticky;bottom:-24px;display:flex;gap:8px;align-items:flex-end;background:var(--bg);padding:8px 0 calc(8px + env(safe-area-inset-bottom))}.chatin textarea{flex:1;min-height:44px;max-height:120px;resize:none;border-radius:22px;padding:11px 14px}.chatin button{width:44px;height:44px;border-radius:50%;padding:0;flex:none;display:grid;place-items:center}
+.chips{overflow-x:auto;flex-wrap:nowrap!important;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}.chips button{flex:none}
+.tiles{gap:12px;margin-bottom:12px}.tiles .tile{margin:0;display:flex;flex-direction:column;gap:8px}
+.glasses{display:flex;gap:4px;flex-wrap:wrap}.glasses i{width:14px;height:18px;border-radius:3px 3px 6px 6px;background:var(--card2)}.glasses i.on{background:#4aa3ff}
 </style>
 </head>
 <body>
@@ -123,7 +131,10 @@ label.f{display:block;font-size:13px;color:var(--mute);font-weight:600;margin:10
   <button data-tab="heute" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>Heute</button>
   <button data-tab="training"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/></svg>Training</button>
   <button data-tab="fort"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Fortschritt</button>
-  <button data-tab="coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8"/></svg>Coach</button>
+  <button data-tab="coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Einstellungen</button>
+</nav>
+<button id="fab" data-act="coachOpen" aria-label="Coach öffnen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9.5h8M8 12.5h5"/></svg><span>Coach</span></button>
+<nav hidden>
 </nav>
 <style>
 #sheet{position:fixed;inset:0;z-index:9;display:none;background:rgba(0,0,0,.55)}
@@ -407,18 +418,13 @@ let PHOTOS={};fetch('geraete/index.json',{cache:'no-cache'}).then(r=>r.ok?r.json
 function exPic(id,cls){const ph=PHOTOS[id];if(ph)return `<img class="${cls} ph" src="geraete/${encodeURIComponent(ph)}" alt="" loading="lazy">`;const sv=typeof FIG!=='undefined'&&FIG.svg(id);return sv?`<div class="${cls}">${sv}</div>`:(cls==='exth'?'<div class="exth"></div>':'')}
 function stpH(k,f,val,ph,phTxt){const has=val!==''&&val!=null;const show=has?(f==='rir'?kg(val):val):(ph!==''&&ph!=null?(f==='rir'?kg(ph):ph):phTxt);
   return `<div class="stp" data-k="${k}" data-f="${f}" data-ph="${ph===''||ph==null?'':esc(ph)}"><button data-d="-1" aria-label="weniger">−</button><span class="sv${has?'':' ph'}">${esc(show)}</span><button data-d="1" aria-label="mehr">+</button></div>`}
-function hsyncInfo(){try{const t=+localStorage.getItem('fc-gistat')||0;return t?'Zuletzt abgerufen: '+new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}catch(e){return ''}}
-let hsBusy=false,hsLast=0;
-async function healthSync(manual){const g=((S.profile&&S.profile.gist)||'').trim();if(!g){if(manual)toast('Bitte zuerst unter Coach → Einstellungen die Gist-Adresse eintragen');return}
-  const id=(g.match(/[0-9a-f]{20,}/i)||[])[0];if(!id){if(manual)toast('Die Gist-Adresse ist ungültig');return}
-  if(hsBusy||(!manual&&Date.now()-hsLast<60000))return;hsBusy=true;hsLast=Date.now();
-  try{const r=await fetch('https://api.github.com/gists/'+id,{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw new Error(r.status===404?'Gist nicht gefunden':'GitHub antwortet mit '+r.status);
-    const j=await r.json();const f=Object.values(j.files||{})[0];let txt=(f&&f.content)||'';if(f&&f.truncated&&f.raw_url)txt=await (await fetch(f.raw_url,{cache:'no-store'})).text();
-    try{localStorage.setItem('fc-gistat',String(Date.now()))}catch(e){}
-    const res=await wpaste(txt,{quiet:!manual});if(manual&&res&&!res.n)toast('Im Gist stehen noch keine Gewichtswerte. Kurzbefehl einmal ausführen.');
-    const st=$('#hsst');if(st)st.textContent=hsyncInfo()}
-  catch(e){if(manual)toast('Health-Sync fehlgeschlagen: '+e.message)}finally{hsBusy=false}}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(()=>healthSync(false),400)});
+function stepsAvg(d,n=7){let s=0,c=0;for(let i=0;i<n;i++){const x=S.days[addD(d,-i)];if(x&&x.steps){s+=x.steps;c++}}return c?Math.round(s/c):0}
+const stepLevel=a=>a<5000?1.35:a<7500?1.45:a<10000?1.55:1.7;
+function waterSteps(){const d=S.days[day]||{},w=d.water||0,goal=(S.profile&&S.profile.water)||3000,st=d.steps||0,sa=stepsAvg(day);
+  const drops=Math.round(goal/250);let g='';for(let i=0;i<drops;i++)g+=`<i class="${i<w/250?'on':''}"></i>`;
+  return`<div class="grid2 tiles"><div class="card tile"><div class="row"><b>Wasser</b><span class="sp"></span><span class="sm mute">${(w/1000).toFixed(2).replace('.',',').replace(/0$/,'')} / ${String(goal/1000).replace('.',',')} l</span></div><div class="glasses">${g}</div><div class="row" style="gap:8px;flex-wrap:nowrap"><button class="sm" data-act="water" data-d="-250" aria-label="Glas entfernen" style="width:44px;padding:0">−</button><button class="sm pri" data-act="water" data-d="250" aria-label="Glas hinzufügen" style="flex:1;padding:0 8px">+ 250 ml</button></div></div>
+   <div class="card tile"><div class="row"><b>Schritte</b></div><div class="kpi" style="margin:6px 0 2px">${st?st.toLocaleString('de-DE'):'–'}</div><div class="xs mute">${sa?'Ø 7 Tage: '+sa.toLocaleString('de-DE'):'Kommt über den Health-Kurzbefehl'}</div></div></div>`}
+async function water(b){const d=S.days[day]||{id:day,ents:[]};d.water=Math.max(0,(d.water||0)+(+b.dataset.d));S.days[day]=d;await saveDay(day);render()}
 const importSeed=b=>importFile(b);
 /* ---------- Berechnungen ---------- */
 const EXN={};
@@ -505,7 +511,7 @@ const apiKey=()=>{try{return localStorage.getItem('fc-key')||''}catch(e){return'
 const mainModel=()=>{try{return localStorage.getItem('fc-model')||'claude-sonnet-5-5'}catch(e){return'claude-sonnet-5-5'}};
 const blob64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(b)});
 async function ask(prompt,o={}){
-  const key=apiKey();if(!key){const e=new Error('Bitte unter Coach → Einstellungen Ihren Claude-API-Schlüssel eintragen.');e.code='no_key';throw e}
+  const key=apiKey();if(!key){const e=new Error('Bitte unter Einstellungen Ihren Claude-API-Schlüssel eintragen.');e.code='no_key';throw e}
   const model=o.tier==='quick'?'claude-haiku-5-5':mainModel();
   const content=[];for(const b of (o.images||[]))content.push({type:'image',source:{type:'base64',media_type:b.type||'image/jpeg',data:await blob64(b)}});
   content.push({type:'text',text:prompt+(o.json?'\n\nAntworte ausschließlich mit gültigem JSON ohne Markdown-Codeblock.':'')});
@@ -520,14 +526,14 @@ async function ask(prompt,o={}){
   if(o.json){const m=text.match(/[\[{][\s\S]*[\]}]/);return JSON.parse(m?m[0]:text)}
   return text;
 }
-function coachErr(e){console.log(e);const c=e&&e.code;return c==='no_key'?e.message:c==='bad_key'?'Der API-Schlüssel wurde abgelehnt. Bitte unter Coach → Einstellungen prüfen.':c==='rate_limited'?'Claude ist gerade ausgelastet. Bitte in einer Minute erneut versuchen.':c==='bad_model'?'Das gewählte Modell ist nicht verfügbar. Bitte unter Coach → Einstellungen ein anderes wählen.':'Der Coach konnte nicht antworten: '+(e&&e.message||e)}
+function coachErr(e){console.log(e);const c=e&&e.code;return c==='no_key'?e.message:c==='bad_key'?'Der API-Schlüssel wurde abgelehnt. Bitte unter Einstellungen prüfen.':c==='rate_limited'?'Claude ist gerade ausgelastet. Bitte in einer Minute erneut versuchen.':c==='bad_model'?'Das gewählte Modell ist nicht verfügbar. Bitte unter Einstellungen ein anderes wählen.':'Der Coach konnte nicht antworten: '+(e&&e.message||e)}
 async function stream(el,prompt,o={}){el.innerHTML='<p class="mute">Coach denkt nach …</p>';try{const t=await ask(prompt,{...o,onText:({text})=>{el.innerHTML=md(text)}});el.innerHTML=md(t);return t}catch(e){el.innerHTML='<p class="bad">'+esc(coachErr(e))+'</p>';return null}}
 
 /* ---------- Render ---------- */
 function render(){
   for(const v of ['heute','training','fort','coach'])$('#v-'+v).hidden=v!==tab;
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===tab?'page':'false'));
-  $('#ttl').textContent={heute:myName?'Hallo '+myName:'Heute',training:'Training',fort:'Fortschritt',coach:'Coach'}[tab];
+  $('#ttl').textContent={heute:myName?'Hallo '+myName:'Heute',training:'Training',fort:'Fortschritt',coach:'Einstellungen'}[tab];$('#fab').style.display=tab==='heute'?'':'none';
   $('#dnav').style.display=tab==='heute'?'':'none';
   $('#dlabel').textContent=day===today()?'Heute':WD[pd(day).getDay()]+', '+fmtD(day);
   if(!S.profile)return;
@@ -545,7 +551,8 @@ function rHeute(){
   if(!S.sessions.length&&!S.isNew)h=`<div class="card" style="border:2px solid var(--acc)"><b>Noch keine Trainingshistorie.</b><p class="sm mute" style="margin:4px 0 10px">Haben Sie eine Startdatei oder Sicherung, importieren Sie sie hier.</p><button class="pri" data-act="seed">Datei importieren</button></div>`+h;
   h=bakBanner()+h;
   h+=`<div class="card"><div class="row"><h3 class="sp" style="margin:0">Körpergewicht${demoPill()}</h3>${(()=>{const wk=weekly(),i=wk.findIndex(x=>x.mon===monday(day));const c=wk[i];if(!c)return a7?`<span class="mute sm">7-Tage-Schnitt ${n1(a7)} kg</span>`:'';return`<span class="sm"><span class="mute">Ø KW ${c.kw}:</span> <b>${f1(c.avg)} kg</b> <span class="${dcls(c.diff)}">${c.diff==null?'':sgn(c.diff)+' kg'}</span></span>`})()}</div>
-  <div style="margin-top:8px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px"><input id="wkg" inputmode="decimal" placeholder="kg" value="${wd?esc(kg(wd.kg)):''}" aria-label="Gewicht in kg"><input id="wbf" inputmode="decimal" placeholder="KF %" value="${wd&&wd.bf?esc(kg(wd.bf)):''}" aria-label="Körperfett in Prozent"><button class="pri" data-act="saveW">Speichern</button></div><button class="ghost sm" data-act="wclip" style="margin-top:6px">↻ Gewicht aus Health übernehmen</button></div>`;
+  <div style="margin-top:8px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px"><input id="wkg" inputmode="decimal" placeholder="kg" value="${wd?esc(kg(wd.kg)):''}" aria-label="Gewicht in kg"><input id="wbf" inputmode="decimal" placeholder="KF %" value="${wd&&wd.bf?esc(kg(wd.bf)):''}" aria-label="Körperfett in Prozent"><button class="pri" data-act="saveW">Speichern</button></div><button class="ghost sm" data-act="wclip" style="margin-top:6px">↻ Aus Health übernehmen</button></div>`;
+  h+=waterSteps();
   h+=`<div class="card">`;
   for(const sl of SLOTS){const es=dayEnts(day).filter(e=>e.slot===sl);const k=es.reduce((a,e)=>a+e.kcal,0);
     h+=`<div class="meal"><div class="row"><h3 class="sp" style="margin:0">${sl}</h3><span class="mute sm">${k?n0(k)+' kcal':''}</span><button class="sm pri" data-act="addFood" data-slot="${sl}" aria-label="${sl} hinzufügen">+</button></div>`;
@@ -1001,14 +1008,12 @@ function rFort(){
 
 /* Coach */
 function rCoach(){const p=S.profile,t=tgt(),en=energy();
-  let h=`<div class="card"><h3>Ihr Coach</h3><p class="sm mute" style="margin:0 0 10px">Kennt Ihr Profil, Ziel, Gewicht, Ernährung und jede Einheit. Bewertet jede Einheit und macht einen wöchentlichen Check-in.</p><div class="row"><button class="pri" data-act="checkin">Wochen-Check-in</button><button data-act="targets">Ziele berechnen lassen</button></div></div>`;
-  h+=`<div class="card"><h3>Chat</h3><div id="chat">${S.chat.slice(-12).map(m=>`<div class="msg ${m.r==='u'?'u':'a'} md">${m.r==='u'?esc(m.t):md(m.t)}</div>`).join('')||'<p class="mute sm">Fragen Sie z. B.: „Wie viel sollte ich nächste Woche beim Rudern auflegen?“ oder „Soll ich jetzt in eine Diät gehen?“</p>'}</div>
-   <div class="row" style="margin-top:8px;flex-wrap:nowrap"><input id="cq" placeholder="Nachricht an den Coach"><button class="pri" data-act="send">Senden</button></div>${S.chat.length?'<button class="ghost sm" data-act="clearChat">Verlauf leeren</button>':''}</div>`;
+  let h='';
   h+=`<div class="card"><h3>Energiebedarf</h3><div class="grid3" style="margin:8px 0"><div><div class="kpi">${en.bmr?n0(en.bmr):'–'}</div><div class="xs mute">Grundumsatz</div></div><div><div class="kpi">${en.tdee?n0(en.tdee):'–'}</div><div class="xs mute">Bedarf geschätzt</div></div><div><div class="kpi">${en.ad?n0(en.ad):'–'}</div><div class="xs mute">Bedarf aus Ihren Daten${en.nd?' ('+en.nd+' T.)':''}</div></div></div>${!en.bmr?'<p class="xs mute">Für die Schätzung fehlen Größe, Geburtsdatum oder ein Gewicht.</p>':''}${!en.ad?'<p class="xs mute">Der datenbasierte Bedarf erscheint, sobald mindestens 12 der letzten 21 Tage Kalorien und genug Gewichtswerte vorliegen.</p>':''}
    <details class="sm" style="margin:6px 0 0"><summary class="acc">So wird gerechnet</summary><p><b>Grundumsatz</b> nach Mifflin-St Jeor: 10 × Gewicht (kg) + 6,25 × Größe (cm) − 5 × Alter + 5 (Männer) bzw. − 161 (Frauen). Als Gewicht dient Ihr 7-Tage-Schnitt.</p><p><b>Bedarf geschätzt</b> = Grundumsatz × Aktivitätsfaktor (1,35 bis 1,7), das Training ist im Faktor enthalten.</p><p><b>Bedarf aus Ihren Daten</b> = Ø gegessene Kalorien der letzten 21 Tage − Gewichtsveränderung × 7.700 kcal pro kg. Beispiel: 2.400 kcal gegessen und 0,1 kg pro Woche zugenommen ergibt etwa 2.400 − 110 = 2.290 kcal. Dieser Wert ist genauer, weil er Ihren echten Verbrauch zeigt, braucht aber mindestens 12 Tage mit Einträgen.</p></details>
    <h3 style="margin-top:14px">Tagesziele</h3><p class="xs mute" style="margin:0 0 6px">Sie legen Kalorien, Eiweiß und Fett fest, die Kohlenhydrate ergeben sich als Rest (Eiweiß und Kohlenhydrate 4 kcal/g, Fett 9 kcal/g).</p><div class="grid3"><div><label class="f" for="tk">kcal</label><input id="tk" inputmode="numeric" value="${t.kcal}"></div><div><label class="f" for="tp">Eiweiß g</label><input id="tp" inputmode="numeric" value="${t.p}"></div><div><label class="f" for="tf">Fett g</label><input id="tf" inputmode="numeric" value="${t.f}"></div></div><div class="card" style="margin:10px 0 0;padding:10px 14px" id="tcx"></div><p class="xs mute" id="tsv" style="margin:6px 0 0">Änderungen werden automatisch gespeichert.</p></div>`;
   h+=`<div class="card"><h3>Profil und Ziel</h3><div class="grid2"><div><label class="f" for="psx">Geschlecht</label><select id="psx"><option value="m"${p.sex!=='w'?' selected':''}>männlich</option><option value="w"${p.sex==='w'?' selected':''}>weiblich</option></select></div><div style="grid-column:1/-1"><label class="f" for="pbd">Geburtsdatum</label><div style="display:grid;grid-template-columns:1fr 1.5fr 1.3fr;gap:8px">${(()=>{const [by,bm,bd]=(p.birth||'--').split('-');return`<select id="pbd" aria-label="Tag"><option value="">Tag</option>${Array.from({length:31},(_,i)=>`<option${+bd===i+1?' selected':''}>${i+1}</option>`).join('')}</select><select id="pbm" aria-label="Monat"><option value="">Monat</option>${["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez."].map((m,i)=>`<option value="${i+1}"${+bm===i+1?' selected':''}>${m}</option>`).join('')}</select><select id="pby" aria-label="Jahr"><option value="">Jahr</option>${Array.from({length:70},(_,i)=>new Date().getFullYear()-12-i).map(y=>`<option${+by===y?' selected':''}>${y}</option>`).join('')}</select>`})()}</div></div><div><label class="f" for="ph">Größe cm</label><input id="ph" inputmode="numeric" value="${esc(p.height||'')}"></div><div><label class="f" for="pd">Trainingstage/Woche</label><input id="pd" inputmode="numeric" value="${esc(p.days||'')}"></div></div>
-   <label class="f" for="pa">Aktivität im Alltag (ohne Training ist im Faktor enthalten)</label><select id="pa">${[[1.35,'Sitzend, wenig Bewegung'],[1.45,'Sitzend, 3–4 Trainings'],[1.55,'Mäßig aktiv, 4–5 Trainings'],[1.7,'Sehr aktiv']].map(([v,l])=>`<option value="${v}"${+p.activity===v?' selected':''}>${l} (${String(v).replace('.',',')})</option>`).join('')}</select>
+   <label class="f" for="pa">Aktivität im Alltag</label><select id="pa">${[[1.35,'Sitzend, unter 5.000 Schritte'],[1.45,'Leicht aktiv, 5.000–7.500 Schritte'],[1.55,'Aktiv, 7.500–10.000 Schritte'],[1.7,'Sehr aktiv, über 10.000 Schritte']].map(([v,l])=>`<option value="${v}"${+p.activity===v?' selected':''}>${l} (${String(v).replace('.',',')})</option>`).join('')}</select>${(()=>{const a=stepsAvg(today(),14);if(!a)return'<p class="xs mute" style="margin:4px 0 0">Der Faktor enthält Ihr Krafttraining. Mit Schritten aus Health schlägt die App die passende Stufe vor.</p>';const r=stepLevel(a);return`<p class="xs ${r===+p.activity?'mute':'warn'}" style="margin:4px 0 0">Ihre Schritte (Ø 14 Tage): ${a.toLocaleString('de-DE')} → passend wäre ${String(r).replace('.',',')}.</p>`})()}
    <label class="f" for="pg">Ziel</label><select id="pg">${Object.entries(GOALS).map(([k,v])=>`<option value="${k}"${p.goal===k?' selected':''}>${v}</option>`).join('')}</select>
    <label class="f" for="pgt">Ziel im Detail</label><textarea id="pgt" placeholder="z. B. Bis Sommer 2–3 kg Fett verlieren, Kraft halten">${esc(p.goalText||'')}</textarea>
    <label class="f" for="pn">Hinweise und Einschränkungen</label><textarea id="pn" placeholder="z. B. Verletzungen, Geräte im Studio, Zeitbudget">${esc(p.notes||'')}</textarea><p class="xs mute" style="margin:6px 0 0">Wird automatisch gespeichert.</p></div>`;
@@ -1017,12 +1022,9 @@ function rCoach(){const p=S.profile,t=tgt(),en=energy();
    <label class="f" for="skey">Claude-API-Schlüssel</label><input id="skey" type="password" autocomplete="off" placeholder="sk-ant-…" value="${esc(apiKey())}">
    <p class="xs mute" style="margin:4px 0 0">Bleibt nur auf diesem Gerät und wird ausschließlich an api.anthropic.com gesendet. Tipp: in der Anthropic Console einen eigenen Schlüssel mit Ausgabenlimit anlegen.</p>
    <label class="f" for="smod">Modell</label><select id="smod">${Object.entries(MODELS).map(([k,v])=>`<option value="${k}"${mainModel()===k?' selected':''}>${v}</option>`).join('')}</select>
-   <div class="row" style="margin-top:10px"><button data-act="testKey">Verbindung testen</button><span class="xs mute">Wird automatisch gespeichert.</span></div><div id="stest" class="sm" style="margin-top:6px"></div>
-   <label class="f" for="sgist">Health-Sync: Gist-Adresse</label><input id="sgist" autocomplete="off" placeholder="https://gist.github.com/…" value="${esc(p.gist||'')}">
-   <p class="xs mute" style="margin:4px 0 0">Ihr Kurzbefehl legt die Gewichtswerte dort ab. Die App holt sie beim Öffnen automatisch ab.</p><div class="row" style="margin-top:8px"><button class="sm" data-act="hsync">Jetzt abrufen</button><span class="xs mute" id="hsst">${esc(hsyncInfo())}</span></div></div>`;
+   <div class="row" style="margin-top:10px"><button data-act="testKey">Verbindung testen</button><span class="xs mute">Wird automatisch gespeichert.</span></div><div id="stest" class="sm" style="margin-top:6px"></div></div></div>`;
   h+=`<div class="card"><h3>Daten</h3><p class="sm mute">Alle Daten liegen nur auf diesem Gerät. Erstellen Sie regelmäßig eine Sicherung, z. B. in iCloud Drive.</p><div class="row"><button class="pri" data-act="backup">Sicherung erstellen</button><button data-act="seed">Datei importieren</button></div><p class="xs mute" id="pers"></p>
-   <p class="sm mute" style="margin-top:14px">Apple Health: In der Health-App auf das Profilbild → „Alle Gesundheitsdaten exportieren“. Die ZIP-Datei in der Dateien-App entpacken und hier die Datei <b>export.xml</b> wählen. Übernommen werden Gewicht, Körperfett und, falls vorhanden, Kalorien und Makros.</p><button data-act="hxml">export.xml importieren</button><div id="hprog" class="sm acc" style="margin-top:8px">${esc(S.hmsg||'')}</div>
-   <p class="sm mute" style="margin-top:14px">Schnell-Import (z. B. aus einem Kurzbefehl): eine Zeile pro Messung im Format <code>2026-12-11;78,4;17,9</code> (Datum; kg; optional KF %).</p><textarea id="wpaste" placeholder="2026-12-11;78,4;17,9"></textarea><div class="row" style="gap:8px"><button class="pri" data-act="wclip">Aus Zwischenablage übernehmen</button><button data-act="wpaste">Werte übernehmen</button></div>
+   <p class="sm mute" style="margin-top:14px">Werte aus Apple Health (Kurzbefehl): eine Zeile pro Messung, z. B. <code>2026-12-11;Weight;78,4</code>, <code>2026-12-11;Body Fat Percentage;17,9</code> oder <code>2026-12-11;Steps;8400</code>.</p><textarea id="wpaste" placeholder="2026-12-11;Weight;78,4"></textarea><div class="row" style="gap:8px"><button class="pri" data-act="wclip">Aus Zwischenablage übernehmen</button><button data-act="wpaste">Werte übernehmen</button></div>
    <p class="sm mute" style="margin-top:14px">Beispieldaten (Gewicht 12 Wochen, Kalorien 14 Tage) zum Ausprobieren. Echte Werte haben immer Vorrang.</p><div class="row">${hasDemo()?'<button data-act="demoOff">Beispieldaten entfernen</button>':'<button data-act="demoOn">Beispieldaten einfügen</button>'}</div>
    <p class="xs mute" style="margin-top:14px">Lebensmitteldaten teilweise von Open Food Facts (openfoodfacts.org), Lizenz ODbL.</p></div>`;
   $('#v-coach').innerHTML=h;
@@ -1033,45 +1035,95 @@ function rCoach(){const p=S.profile,t=tgt(),en=energy();
   ['#tk','#tp','#tf'].forEach(i=>$(i).addEventListener('input',autoT));upd();
   let pT=null;const autoP=()=>{clearTimeout(pT);pT=setTimeout(async()=>{Object.assign(S.profile,{sex:$('#psx').value,birth:($('#pby').value&&$('#pbm').value&&$('#pbd').value)?$('#pby').value+'-'+z2($('#pbm').value)+'-'+z2($('#pbd').value):'',height:num($('#ph').value)||'',days:num($('#pd').value)||'',activity:+$('#pa').value,goal:$('#pg').value,goalText:$('#pgt').value.trim(),notes:$('#pn').value.trim(),id:'me'});await put('profile/me',S.profile);toast('Profil gespeichert')},700)};
   ['#psx','#pbd','#pbm','#pby','#ph','#pd','#pa','#pg','#pgt','#pn'].forEach(i=>{const e=$(i);if(e){e.addEventListener('input',autoP);e.addEventListener('change',autoP)}});
-  let sT=null;const autoS=()=>{clearTimeout(sT);sT=setTimeout(async()=>{try{localStorage.setItem('fc-key',$('#skey').value.trim());localStorage.setItem('fc-model',$('#smod').value)}catch(e){}const nm=$('#snm').value.trim(),gi=$('#sgist')?$('#sgist').value.trim():(S.profile.gist||'');if(nm!==(S.profile.name||'')||gi!==(S.profile.gist||'')){const ng=gi!==(S.profile.gist||'');S.profile.name=nm;myName=nm;S.profile.gist=gi;await put('profile/me',S.profile);if(ng&&gi)healthSync(true)}toast('Einstellungen gespeichert')},700)};
-  ['#snm','#skey','#smod','#sgist'].forEach(i=>{const e=$(i);if(e){e.addEventListener('input',autoS);e.addEventListener('change',autoS)}});
+  let sT=null;const autoS=()=>{clearTimeout(sT);sT=setTimeout(async()=>{try{localStorage.setItem('fc-key',$('#skey').value.trim());localStorage.setItem('fc-model',$('#smod').value)}catch(e){}const nm=$('#snm').value.trim();if(nm!==(S.profile.name||'')){S.profile.name=nm;myName=nm;await put('profile/me',S.profile)}toast('Einstellungen gespeichert')},700)};
+  ['#snm','#skey','#smod'].forEach(i=>{const e=$(i);if(e){e.addEventListener('input',autoS);e.addEventListener('change',autoS)}});
   try{navigator.storage&&navigator.storage.persisted&&navigator.storage.persisted().then(v=>{const e=$('#pers');if(e)e.textContent=v?'Dauerhafte Speicherung ist aktiv.':'Hinweis: Legen Sie die App auf den Home-Bildschirm, damit iOS die Daten nicht automatisch löscht.'})}catch(e){}
 }
-async function send(){const q=$('#cq').value.trim();if(!q)return;S.chat.push({r:'u',t:q});$('#cq').value='';rCoach();
-  const box=document.createElement('div');box.className='msg a md';$('#chat').appendChild(box);box.scrollIntoView({block:'end'});
+/* ---------- Coach (Sprechblase) mit Aktionen ---------- */
+const ACT_HELP=`AKTIONEN: Wenn der Nutzer etwas ändern möchte oder eine Änderung klar sinnvoll ist, hänge GANZ AM ENDE deiner Antwort einen Block an: <aktionen>[ ... ]</aktionen> mit einem JSON-Array. Der Nutzer bestätigt jede Aktion per Knopf, also schreibe im Text, was du vorschlägst. Erlaubte Aktionen:
+{"type":"set_targets","kcal":2400,"p":160,"f":65} (Kohlenhydrate ergeben sich automatisch)
+{"type":"swap_exercise","plan":"PLAN_ID","from":"UEBUNG_ID","to":"UEBUNG_ID"} (to aus der Bibliothek)
+{"type":"add_exercise","plan":"PLAN_ID","ex":"UEBUNG_ID","sets":2,"lo":8,"hi":10}
+{"type":"remove_exercise","plan":"PLAN_ID","ex":"UEBUNG_ID"}
+{"type":"set_exercise","plan":"PLAN_ID","ex":"UEBUNG_ID","sets":3,"lo":6,"hi":8}
+{"type":"log_meal","slot":"Frühstück|Mittagessen|Abendessen|Snacks","name":"Name","items":[{"food":"LEBENSMITTEL_ID","g":120}]} (trägt die Mahlzeit heute ein)
+{"type":"save_recipe","name":"Name","items":[{"food":"LEBENSMITTEL_ID","g":120}]} (speichert unter Meine Mahlzeiten)
+Verwende nur IDs aus den Listen unten. Ohne Änderungswunsch keinen Block anhängen.`;
+function coachCtx(){const L=[ctx()];
+  L.push('PLÄNE (ID: Übungen als ID=Name):\n'+Object.values(S.plans).filter(p=>!p.temp).map(p=>`${p.id} "${p.name}": `+p.ex.map(e=>`${e.id}=${e.name}${e.variant?' ('+e.variant+')':''} ${e.sets}×${e.lo}-${e.hi}`).join('; ')).join('\n'));
+  L.push('ÜBUNGSBIBLIOTHEK (ID=Name, Gerät): '+EXLIB.map(e=>`${e.id}=${e.name} (${e.variant||e.eq})`).join('; '));
+  L.push('LEBENSMITTEL (ID=Name: kcal/EW/KH/F pro 100 g bzw. Portion): '+Object.values(S.foods).map(f=>`${f.id}=${f.name}: ${n0(f.kcal)}/${n1(f.p)}/${n1(f.c)}/${n1(f.f)}${f.basis==='portion'?' pro Portion':''}`).join('; '));
+  const t=tgt(),x=intake(today())||{kcal:0,p:0,c:0,f:0};L.push(`RESTBEDARF HEUTE: ${n0(t.kcal-x.kcal)} kcal, ${n0(t.p-x.p)} g EW, ${n0(t.c-x.c)} g KH, ${n0(t.f-x.f)} g F.`);
+  const ci=S.checkins[0];if(ci)L.push(`LETZTER CHECK-IN (${fmtD(ci.date)}): ${(ci.text||'').slice(0,600)}`);
+  return L.join('\n')}
+const splitActs=t=>{const m=String(t||'').match(/<aktionen>([\s\S]*?)(<\/aktionen>|$)/);let acts=[];if(m){try{acts=JSON.parse(m[1])}catch(e){acts=[]}}return{text:String(t||'').replace(/<aktionen>[\s\S]*$/,'').trim(),acts:Array.isArray(acts)?acts:[]}};
+function actLabel(a){const P=id=>S.plans[id]?S.plans[id].name:id,X=id=>(LIBM[id]&&LIBM[id].name)||exName(id)||id,F=id=>S.foods[id]?S.foods[id].name:id;
+  switch(a.type){case'set_targets':return`Tagesziele: ${n0(a.kcal)} kcal · ${n0(a.p)} g EW · ${n0(carbsOf(a))} g KH · ${n0(a.f)} g F`;
+    case'swap_exercise':return`${P(a.plan)}: ${X(a.from)} ersetzen durch ${X(a.to)}`;case'add_exercise':return`${P(a.plan)}: ${X(a.ex)} hinzufügen (${a.sets||2} × ${a.lo||8}–${a.hi||10})`;
+    case'remove_exercise':return`${P(a.plan)}: ${X(a.ex)} entfernen`;case'set_exercise':return`${P(a.plan)}: ${X(a.ex)} auf ${a.sets} × ${a.lo}–${a.hi} ändern`;
+    case'log_meal':return`${a.slot||'Snacks'} heute: ${a.name||'Mahlzeit'} (${(a.items||[]).map(i=>F(i.food)+' '+n0(i.g)+' g').join(', ')})`;
+    case'save_recipe':return`Mahlzeit speichern: ${a.name} (${(a.items||[]).map(i=>F(i.food)+' '+n0(i.g)+' g').join(', ')})`;default:return a.type}}
+async function applyAct(a){const lib=id=>allEx().find(e=>e.id===id)||LIBM[id];
+  const pl=a.plan&&S.plans[a.plan];const savePl=async()=>{await put('plans/'+pl.id,pl)};
+  switch(a.type){
+    case'set_targets':if(!(a.kcal>=1000)||4*a.p+9*a.f>a.kcal)throw new Error('Ziele sind nicht stimmig');await setTargets({kcal:+a.kcal,p:+a.p,f:+a.f});return;
+    case'swap_exercise':{if(!pl)throw new Error('Plan nicht gefunden');const i=pl.ex.findIndex(e=>e.id===a.from),n=lib(a.to);if(i<0||!n)throw new Error('Übung nicht gefunden');const o=pl.ex[i];pl.ex[i]={id:n.id,name:n.name,variant:n.variant||'',sets:o.sets,lo:n.lo||o.lo,hi:n.hi||o.hi,rest:o.rest||120};await savePl();return}
+    case'add_exercise':{if(!pl)throw new Error('Plan nicht gefunden');const n=lib(a.ex);if(!n)throw new Error('Übung nicht gefunden');pl.ex.push({id:n.id,name:n.name,variant:n.variant||'',sets:+a.sets||2,lo:+a.lo||n.lo||8,hi:+a.hi||n.hi||10,rest:n.rest||120});await savePl();return}
+    case'remove_exercise':{if(!pl)throw new Error('Plan nicht gefunden');pl.ex=pl.ex.filter(e=>e.id!==a.ex);await savePl();return}
+    case'set_exercise':{if(!pl)throw new Error('Plan nicht gefunden');const e=pl.ex.find(e=>e.id===a.ex);if(!e)throw new Error('Übung nicht im Plan');if(a.sets)e.sets=+a.sets;if(a.lo)e.lo=+a.lo;if(a.hi)e.hi=+a.hi;await savePl();return}
+    case'log_meal':{const its=(a.items||[]).filter(i=>S.foods[i.food]);if(!its.length)throw new Error('Keine bekannten Lebensmittel');const t={kcal:0,p:0,c:0,f:0};for(const i of its){const m=macros(S.foods[i.food],+i.g||0);for(const k in t)t[k]+=m[k]}
+      day=today();addEnt(SLOTS.includes(a.slot)?a.slot:'Snacks',{name:a.name||'Mahlzeit vom Coach',...t,g:its.reduce((s,i)=>s+(+i.g||0),0)});return}
+    case'save_recipe':{const its=(a.items||[]).filter(i=>S.foods[i.food]).map(i=>({food:i.food,g:+i.g||0}));if(!its.length)throw new Error('Keine bekannten Lebensmittel');const r={id:'r'+uid(),name:a.name||'Mahlzeit',servings:1,items:its,fav:true};S.recipes[r.id]=r;await put('recipes/'+r.id,r);return}
+  }throw new Error('Unbekannte Aktion')}
+function msgHtml(m,k){if(m.r==='u')return`<div class="msg u">${esc(m.t)}</div>`;
+  return`<div class="msg a md">${md(m.t)}${(m.acts||[]).map((a,j)=>`<div class="act${a.done?' done':''}"><span class="sp">${esc(actLabel(a))}</span>${a.done?'<span class="acc sm">✓ übernommen</span>':`<button class="sm pri" data-ap="${k}:${j}">Übernehmen</button>`}</div>`).join('')}</div>`}
+function coachOpen(){sheet('Coach',()=>`<div class="chips" style="margin:0 0 6px"><button class="sm pri" id="cci">Wochen-Check-in</button><button class="sm" data-cq="Schlag mir ein Gericht aus meinen Lebensmitteln vor, das meinen Restbedarf für heute deckt.">Rezept für heute</button><button class="sm" data-cq="Wie sieht mein Fortschritt aus? Passt meine Kalorienzufuhr?">Fortschritt</button><button class="sm" data-cq="Ich habe heute nur 45 Minuten. Was soll ich trainieren?">Wenig Zeit</button></div>
+   <div id="chat">${S.chat.length?S.chat.slice(-20).map((m,k)=>msgHtml(m,S.chat.length-Math.min(20,S.chat.length)+k)).join(''):'<p class="mute sm">Fragen Sie z. B. nach Gewichten für die nächste Einheit, lassen Sie eine Übung tauschen, die Kalorien anpassen oder ein Gericht für Ihren Restbedarf vorschlagen.</p>'}</div>
+   <div class="chatin"><textarea id="cq" rows="1" placeholder="Nachricht an den Coach"></textarea><button class="pri" id="csend" aria-label="Senden"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div>
+   ${S.chat.length?'<button class="ghost sm" id="cclr">Verlauf leeren</button>':''}`,el=>{
+   const ta=el.querySelector('#cq');ta.oninput=()=>{ta.style.height='auto';ta.style.height=Math.min(120,ta.scrollHeight)+'px'};
+   el.querySelector('#csend').onclick=()=>send(ta.value);el.querySelector('#cci').onclick=checkin;
+   el.querySelectorAll('[data-cq]').forEach(b=>b.onclick=()=>send(b.dataset.cq));
+   const cl=el.querySelector('#cclr');if(cl)cl.onclick=()=>{S.chat=[];put('state/chat',{id:'chat',msgs:[]});closeSheet();coachOpen()};
+   bindActs(el);const c=el.querySelector('#chat');setTimeout(()=>{const l=c.lastElementChild;if(l)l.scrollIntoView({block:'end'})},50)})}
+function bindActs(el){el.querySelectorAll('[data-ap]').forEach(b=>b.onclick=async()=>{const[k,j]=b.dataset.ap.split(':').map(Number);const m=S.chat[k],a=m&&m.acts&&m.acts[j];if(!a)return;
+  try{await applyAct(a);a.done=true;put('state/chat',{id:'chat',msgs:S.chat});b.outerHTML='<span class="acc sm">✓ übernommen</span>';b.closest&&0;toast('Übernommen');try{render()}catch(e){}}catch(e){toast('Nicht möglich: '+e.message)}})}
+async function send(q){q=String(q||'').trim();if(!q)return;const chat=$('#chat');if(!chat)return;const ta=$('#cq');if(ta){ta.value='';ta.style.height='auto'}
+  if(!S.chat.length)chat.innerHTML='';S.chat.push({r:'u',t:q});chat.insertAdjacentHTML('beforeend',msgHtml(S.chat[S.chat.length-1]));
+  const box=document.createElement('div');box.className='msg a md';box.innerHTML='<p class="mute">Coach denkt nach …</p>';chat.appendChild(box);box.scrollIntoView({block:'end'});
   const histTxt=S.chat.slice(-11,-1).map(m=>(m.r==='u'?'Nutzer: ':'Coach: ')+m.t).join('\n');
-  const t=await stream(box,`${SYS}\n\nDATEN:\n${ctx()}\n\nBISHERIGER CHAT:\n${histTxt||'(neu)'}\n\nNEUE NACHRICHT DES NUTZERS: ${q}\n\nAntworte direkt und konkret, max. 180 Wörter.`);
-  if(t){S.chat.push({r:'a',t});S.chat=S.chat.slice(-40);put('state/chat',{id:'chat',msgs:S.chat})}}
-async function checkin(){sheet('Wochen-Check-in','<div id="ciout" class="md card"><p class="mute">Coach wertet die Woche aus …</p></div><div id="cit"></div>',async el=>{
-  try{const r=await ask(`${SYS}\n\nDATEN:\n${ctx()}\n\nAUFGABE: Wochen-Check-in. Werte die letzten 7 Tage aus: Gewichtstrend (7-Tage-Schnitt), Kalorien und Eiweiß gegenüber Ziel, Training (Häufigkeit, Progression, Stagnation), Bewertung in Bezug auf das Ziel, und lege die Tagesziele für die nächste Woche fest. Fehlen Daten, sag das klar und gib trotzdem die beste Empfehlung.\nJSON: {"text":"Markdown mit **Gewicht**, **Ernährung**, **Training**, **Fazit**, **Fokus nächste Woche**; max 230 Wörter","targets":{"kcal":0,"p":0,"c":0,"f":0}}`,{json:true});
-    el.querySelector('#ciout').innerHTML=md(r.text||'');const c={id:today(),date:today(),text:r.text||'',targets:r.targets||null};S.checkins=[c,...S.checkins.filter(x=>x.id!==c.id)];put('checkins/'+c.id,c);
-    if(r.targets&&r.targets.kcal){const x=r.targets;el.querySelector('#cit').innerHTML=`<div class="card"><b>Vorschlag Tagesziele:</b> ${n0(x.kcal)} kcal · ${n0(x.p)} g EW · ${n0(carbsOf(x))} g KH · ${n0(x.f)} g F<div class="row" style="margin-top:8px"><button class="pri" id="ciok">Übernehmen</button></div></div>`;
-      el.querySelector('#ciok').onclick=async()=>{await setTargets(x);toast('Ziele übernommen');closeSheet()}}
-  }catch(e){el.querySelector('#ciout').innerHTML='<p class="bad">'+esc(coachErr(e))+'</p>'}})}
+  try{const t=await ask(`${SYS}\n\n${ACT_HELP}\n\nDATEN:\n${coachCtx()}\n\nBISHERIGER CHAT:\n${histTxt||'(neu)'}\n\nNEUE NACHRICHT DES NUTZERS: ${q}\n\nAntworte direkt und konkret, max. 180 Wörter (ohne Aktionsblock).`,{onText:({text})=>{box.innerHTML=md(splitActs(text).text)}});
+    const{text,acts}=splitActs(t);const m={r:'a',t:text,acts};S.chat.push(m);S.chat=S.chat.slice(-40);put('state/chat',{id:'chat',msgs:S.chat});
+    const k=S.chat.length-1;const tmp=document.createElement('div');tmp.innerHTML=msgHtml(m,k);box.replaceWith(tmp.firstElementChild);bindActs(chat);chat.lastElementChild.scrollIntoView({block:'end'})}
+  catch(e){box.innerHTML='<p class="bad">'+esc(coachErr(e))+'</p>'}}
+async function checkin(){let sleep=7,tired=3,mood='';
+  sheet('Wochen-Check-in',()=>`<p class="sm mute" style="margin-top:0">Zwei kurze Fragen, dann wertet der Coach Ihre Woche aus: Gewicht, Kalorien, Fortschritt im Gym und ob es an Ernährung, Training oder Erholung liegt.</p>
+   <label class="f">Wie viel haben Sie im Schnitt geschlafen?</label><div class="chips" id="csl">${[5,6,7,8,9].map(h=>`<button class="sm${h===7?' on':''}" data-v="${h}">${h===5?'≤ 5':h===9?'≥ 9':h} h</button>`).join('')}</div>
+   <label class="f">Wie erschöpft fühlen Sie sich?</label><div class="chips" id="ctr">${[[1,'😀','frisch'],[2,'🙂','gut'],[3,'😐','okay'],[4,'😩','müde'],[5,'🥵','platt']].map(([v,e,l])=>`<button class="sm${v===3?' on':''}" data-v="${v}">${e} ${l}</button>`).join('')}</div>
+   <label class="f" for="cnote">Sonst noch etwas? (optional)</label><textarea id="cnote" placeholder="z. B. viel Stress, Finger zwickt, wenig Hunger"></textarea>
+   <button class="pri" id="cgo" style="width:100%;margin-top:10px">Woche auswerten</button><div id="ciout"></div>`,el=>{
+   const pick=(id,set)=>el.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{el.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x===b));set(+b.dataset.v)});
+   pick('csl',v=>sleep=v);pick('ctr',v=>tired=v);
+   el.querySelector('#cgo').onclick=async()=>{mood=el.querySelector('#cnote').value.trim();const out=el.querySelector('#ciout');out.className='md card';out.style.marginTop='12px';out.innerHTML='<p class="mute">Coach wertet die Woche aus …</p>';el.querySelector('#cgo').disabled=true;
+     try{const t=await ask(`${SYS}\n\n${ACT_HELP}\n\nDATEN:\n${coachCtx()}\n\nANGABEN DES NUTZERS ZUR WOCHE: Schlaf im Schnitt ${sleep} h, Erschöpfung ${tired} von 5 (1 frisch, 5 platt).${mood?' Notiz: '+mood:''}\n\nAUFGABE: Wochen-Check-in. Prüfe 1) Gewichtstrend (Wochendurchschnitte) gegenüber dem Ziel, 2) Kalorien und Eiweiß gegenüber den Zielen und ob der Nutzer mehr oder weniger essen sollte, 3) ob im Gym Fortschritt da ist (Gewichte und Wiederholungen der letzten Einheiten, Stagnation), 4) wäge ab, ob ein fehlender Fortschritt eher an Ernährung, Trainingsvolumen bzw. Intensität oder Erholung (Schlaf, Erschöpfung) liegt. Gib eine klare Empfehlung für die nächste Woche. Fehlen Daten, sag das. Gliederung: **Gewicht**, **Ernährung**, **Training**, **Erholung**, **Fazit und Fokus**. Max. 260 Wörter. Schlage passende Änderungen als Aktionen vor (z. B. set_targets oder set_exercise).`,{onText:({text})=>{out.innerHTML=md(splitActs(text).text)}});
+       const{text,acts}=splitActs(t);const c={id:today(),date:today(),text,sleep,tired};S.checkins=[c,...S.checkins.filter(x=>x.id!==c.id)];put('checkins/'+c.id,c);
+       S.chat.push({r:'u',t:`Wochen-Check-in (Schlaf ${sleep} h, Erschöpfung ${tired}/5${mood?', '+mood:''})`});const m={r:'a',t:text,acts};S.chat.push(m);S.chat=S.chat.slice(-40);put('state/chat',{id:'chat',msgs:S.chat});
+       const tmp=document.createElement('div');tmp.innerHTML=msgHtml(m,S.chat.length-1);out.innerHTML=tmp.firstElementChild.innerHTML;bindActs(out)}
+     catch(e){out.innerHTML='<p class="bad">'+esc(coachErr(e))+'</p>';el.querySelector('#cgo').disabled=false}}})}
 async function targetsAsk(){sheet('Ziele berechnen','<div id="tgo" class="md card"><p class="mute">Coach rechnet …</p></div><div id="tgt"></div>',async el=>{
   try{const r=await ask(`${SYS}\n\nDATEN:\n${ctx(false)}\n\nAUFGABE: Berechne passende Tagesziele (kcal, Eiweiß, Kohlenhydrate, Fett) für das Ziel. Nutze den datenbasierten Bedarf, wenn vorhanden, sonst die Schätzung. Eiweiß 1,8–2,2 g/kg, Fett mind. 0,8 g/kg, Rest Kohlenhydrate. Erkläre in 3–4 Sätzen.\nJSON: {"text":"","targets":{"kcal":0,"p":0,"c":0,"f":0}}`,{json:true});
     el.querySelector('#tgo').innerHTML=md(r.text||'');const x=r.targets||{};el.querySelector('#tgt').innerHTML=`<div class="card"><b>${n0(x.kcal)} kcal</b> · ${n0(x.p)} g EW · ${n0(carbsOf(x))} g KH · ${n0(x.f)} g F</div><button class="pri" id="tok">Übernehmen</button>`;
     el.querySelector('#tok').onclick=async()=>{await setTargets(x);toast('Ziele übernommen');closeSheet()}
   }catch(e){el.querySelector('#tgo').innerHTML='<p class="bad">'+esc(coachErr(e))+'</p>'}})}
-async function importXML(){pickAny(async f=>{try{localStorage.setItem('fc-xmlrun',String(Date.now()))}catch(e){}const pr={set textContent(t){const e=$('#hprog');if(e)e.textContent=t;S.hmsg=t}};toast('Health-Export wird gelesen …');
-  const W={},N={};let read=0,buf='';const re=/<Record type="HKQuantityTypeIdentifier(BodyMass|BodyFatPercentage|DietaryEnergyConsumed|DietaryProtein|DietaryCarbohydrates|DietaryFatTotal)"[^>]*>/g;
-  const take=s=>{let m;re.lastIndex=0;while((m=re.exec(s))){const r=m[0],ty=m[1],v=parseFloat((r.match(/ value="([^"]+)"/)||[])[1]),u=(r.match(/ unit="([^"]+)"/)||[])[1],d=((r.match(/ startDate="([^"]+)"/)||[])[1]||'').slice(0,10);if(!d||!isFinite(v))continue;
-    if(ty==='BodyMass'){W[d]=W[d]||{};W[d].kg=u==='lb'?v*.4536:v}else if(ty==='BodyFatPercentage'){W[d]=W[d]||{};W[d].bf=v<1?v*100:v}else{N[d]=N[d]||{kcal:0,p:0,c:0,f:0};const k={DietaryEnergyConsumed:'kcal',DietaryProtein:'p',DietaryCarbohydrates:'c',DietaryFatTotal:'f'}[ty];N[d][k]+=ty==='DietaryEnergyConsumed'&&u==='kJ'?v/4.184:v}}};
-  try{const rd=f.stream().pipeThrough(new TextDecoderStream()).getReader();for(;;){const{value,done}=await rd.read();if(done)break;read+=value.length;buf+=value;const upto=buf.lastIndexOf('>')+1;if(upto>0){take(buf.slice(0,upto));buf=buf.slice(upto)}pr.textContent='Gelesen: '+Math.round(read/1e6)+' MB von '+Math.round(f.size/1e6)+' MB'}take(buf);
-    const months={};for(const[d,v]of Object.entries(W))if(v.kg){(months[d.slice(0,7)]=months[d.slice(0,7)]||{})[d]={kg:Math.round(v.kg*10)/10,bf:v.bf?Math.round(v.bf*10)/10:null}}
-    for(const[m,d]of Object.entries(months)){const doc=S.wmon[m]||{id:m,d:{}};doc.d={...d,...doc.d};S.wmon[m]=doc;await put('wmon/'+m,doc)}
-    const nm={};for(const[d,v]of Object.entries(N))(nm[d.slice(0,7)]=nm[d.slice(0,7)]||{})[d]={kcal:Math.round(v.kcal),p:Math.round(v.p),c:Math.round(v.c),f:Math.round(v.f)};
-    for(const[m,d]of Object.entries(nm)){const doc={id:m,d};S.hmon[m]=doc;await put('hmon/'+m,doc)}
-    const nw=Object.keys(W).filter(d=>W[d].kg).length,nn=Object.keys(N).length;if(nw||nn)removeDemo();const msg=nw||nn?`Fertig: ${nw} Tage Gewicht, ${nn} Tage Ernährung übernommen.`:'Im Export wurden keine Gewichts- oder Ernährungsdaten gefunden.';pr.textContent=msg;try{localStorage.removeItem('fc-xmlrun')}catch(e){}render();toast(msg);
-  }catch(e){console.log(e);try{localStorage.removeItem('fc-xmlrun')}catch(e){}pr.textContent='Import fehlgeschlagen: '+e.message;toast('Import fehlgeschlagen: '+e.message)}},'xml')}
 function pdate(t){t=String(t||'').trim();let m=t.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return m[1]+'-'+z2(m[2])+'-'+z2(m[3]);
   m=t.match(/(\d{1,2})\.(\d{1,2})\.(\d{2,4})/);if(m)return (m[3].length===2?'20'+m[3]:m[3])+'-'+z2(m[2])+'-'+z2(m[1]);
   const MO={jan:1,feb:2,mar:3,mär:3,apr:4,may:5,mai:5,jun:6,jul:7,aug:8,sep:9,oct:10,okt:10,nov:11,dec:12,dez:12};
   m=t.match(/([A-Za-zÄÖÜäöü]{3})[a-zäöü.]*\s+(\d{1,2}),?\s+(\d{4})/);if(m&&MO[m[1].toLowerCase()])return m[3]+'-'+z2(MO[m[1].toLowerCase()])+'-'+z2(m[2]);
   m=t.match(/(\d{1,2})\.?\s+([A-Za-zÄÖÜäöü]{3})[a-zäöü.]*\s+(\d{4})/);if(m&&MO[m[2].toLowerCase()])return m[3]+'-'+z2(MO[m[2].toLowerCase()])+'-'+z2(m[1]);
   return null}
-async function wpaste(txt,opt={}){const L=(typeof txt==='string'?txt:($('#wpaste')?$('#wpaste').value:'')).split(/\n/);const ch={};let n=0,bad=0,chg=0,nbf=0;
+async function wpaste(txt,opt={}){const L=(typeof txt==='string'?txt:($('#wpaste')?$('#wpaste').value:'')).split(/\n/);const ch={};let n=0,bad=0,chg=0,nbf=0;const stepDays=new Set();
   for(const l of L){if(!l.trim())continue;const p=l.split(/[;\t|]/).map(x=>x.trim()).filter(x=>x!=='');let d=null,k=null,bf=null;
+    if(p.length>=3&&/step|schritt/i.test(p[1])){const dd=pdate(p[0]),v=num(String(p[2]).replace(/\./g,''));if(!dd||!v){bad++;continue}const x=S.days[dd]||{id:dd,ents:[]};if(x.steps!==Math.round(v))chg++;x.steps=Math.round(v);S.days[dd]=x;stepDays.add(dd);nbf++;continue}
     if(p.length>=3&&/weight|gewicht|body ?mass|körpermasse/i.test(p[1])&&!/fat|fett|index|lean|mager/i.test(p[1]))p.splice(1,1);
     else if(p.length>=3&&/fat|fett/i.test(p[1])&&!/lean|mager/i.test(p[1]))p[1]='KF';
     if(p.length>=3&&/^(kf|bf|fett|körperfett|kfa|%)$/i.test(p[1])){d=pdate(p[0]);let v=num(p[2]);if(!d||v==null){bad++;continue}if(v<1.5)v=Math.round(v*1000)/10;if(v<2||v>70){bad++;continue}
@@ -1081,6 +1133,7 @@ async function wpaste(txt,opt={}){const L=(typeof txt==='string'?txt:($('#wpaste
     const kk=Math.round(k*10)/10,mo=d.slice(0,7),old=(ch[mo]&&ch[mo][d])||(S.wmon[mo]&&S.wmon[mo].d&&S.wmon[mo].d[d]);if(!old||old.kg!==kk)chg++;
     (ch[mo]=ch[mo]||{})[d]={kg:kk,bf:bf||(old&&old.bf)||null};n++}
   for(const[m,d]of Object.entries(ch)){const doc=S.wmon[m]||{id:m,d:{}};doc.d={...doc.d,...d};S.wmon[m]=doc;await put('wmon/'+m,doc)}
+  for(const dd of stepDays)await saveDay(dd);
   if(n)removeDemo();
   if(opt.quiet){if(chg){toast('Health: '+chg+' neue Werte übernommen');render()}return{n:n+nbf,chg,bad}}
   n+=nbf;toast(n?(n+' Werte übernommen'+(bad?', '+bad+' Zeilen ohne erkennbares Datum übersprungen':'')):(bad?'Keine Werte erkannt: Jede Zeile braucht Datum;Gewicht, z. B. 2026-12-10;78,4':'Keine Werte gefunden'));
@@ -1089,7 +1142,7 @@ async function exportAll(){const t=JSON.stringify({profile:S.profile,plans:S.pla
 
 /* ---------- Ereignisse ---------- */
 const A={dprev:()=>{day=addD(day,-1);render()},dnext:()=>{day=addD(day,1);render()},dtoday:()=>{day=today();render()},close:closeSheet,back,
-  saveW,addFood:b=>addFoodSheet(b.dataset.slot),editEnt:b=>entSheet(b.dataset.id),foods:foodsSheet,
+  saveW,water,addFood:b=>addFoodSheet(b.dataset.slot),editEnt:b=>entSheet(b.dataset.id),foods:foodsSheet,
   copyDay:async()=>{const p=dayEnts(addD(day,-1));if(!p.length){toast('Vortag ist leer');return}const d=S.days[day]||{id:day,ents:[]};d.ents=[...(d.ents||[]),...p.map(e=>({...e,id:uid()}))];S.days[day]=d;await saveDay(day);render();toast(p.length+' Einträge kopiert')},
   pick:b=>amountSheet(b.dataset.t,b.dataset.id,b.dataset.slot),newFood:b=>foodEditor(b.dataset.bc?{id:'f'+uid(),name:'',brand:'',basis:'100g',kcal:'',p:'',c:'',f:'',portion_g:'',barcode:b.dataset.bc}:null,b.dataset.slot,true),
   editFood:b=>foodEditor(S.foods[b.dataset.id],null,true),newRecipe:()=>recipeEditor(null,true),editRecipe:b=>recipeEditor(S.recipes[b.dataset.id],true),
@@ -1099,7 +1152,7 @@ const A={dprev:()=>{day=addD(day,-1);render()},dnext:()=>{day=addD(day,1);render
   newPlan:async()=>{const id='p'+uid();S.plans[id]={id,name:'Neuer Plan',order:Object.keys(S.plans).length,ex:[]};planView(id)},
   addTpl:()=>sheet('Vorlage hinzufügen',`<p class="sm mute">Fügt eine Kopie hinzu. Ihr Verlauf je Übung bleibt verknüpft.</p>${TPL.map(t=>`<div class="res" data-tp="${esc(t.id)}"><div class="sp">${esc(t.name)}<div class="xs mute">${t.ex.map(e=>esc(e.name)).join(', ')}</div></div><b>+</b></div>`).join('')}`,el=>el.querySelectorAll('[data-tp]').forEach(d=>d.onclick=async()=>{await tplPlans([d.dataset.tp]);closeSheet();toast('Plan hinzugefügt')})),
   openWO:()=>openWO(),
-  frange:b=>{fortRange=+b.dataset.r;rFort()},send,clearChat:()=>{S.chat=[];put('state/chat',{id:'chat',msgs:[]});rCoach()},checkin,targets:targetsAsk,
+  frange:b=>{fortRange=+b.dataset.r;rFort()},coachOpen,checkin,targets:targetsAsk,
   saveT:async()=>{const x={kcal:num($('#tk').value)||0,p:num($('#tp').value)||0,f:num($('#tf').value)||0};if(x.kcal<1000){toast('Kalorien prüfen');return}if(4*x.p+9*x.f>x.kcal){toast('Eiweiß und Fett ergeben schon mehr als '+n0(x.kcal)+' kcal');return}await setTargets(x);toast('Ziele gespeichert');rCoach()},
   saveP:async()=>{const p=S.profile;Object.assign(p,{sex:$('#psx').value,birth:($('#pby').value&&$('#pbm').value&&$('#pbd').value)?$('#pby').value+'-'+z2($('#pbm').value)+'-'+z2($('#pbd').value):'',height:num($('#ph').value)||'',days:num($('#pd').value)||'',activity:+$('#pa').value,goal:$('#pg').value,goalText:$('#pgt').value.trim(),notes:$('#pn').value.trim(),id:'me'});await put('profile/me',p);toast('Profil gespeichert');rCoach()},
   seed:b=>importSeed(b),wkp:()=>{wkOff--;rTraining()},wkn:()=>{wkOff++;rTraining()},rhyEdit:()=>rhyEdit(),quick:()=>quickPlan(),
@@ -1107,14 +1160,14 @@ const A={dprev:()=>{day=addD(day,-1);render()},dnext:()=>{day=addD(day,1);render
   saveS:async()=>{try{localStorage.setItem('fc-key',$('#skey').value.trim());localStorage.setItem('fc-model',$('#smod').value)}catch(e){}S.profile.name=$('#snm').value.trim();myName=S.profile.name;await put('profile/me',S.profile);toast('Einstellungen gespeichert');render()},
   testKey:async()=>{try{localStorage.setItem('fc-key',$('#skey').value.trim());localStorage.setItem('fc-model',$('#smod').value)}catch(e){}const o=$('#stest');o.textContent='Teste …';try{const t=await ask('Antworte nur mit dem Wort OK.',{});o.className='sm acc';o.textContent='Verbindung steht ('+mainModel()+'): '+t.slice(0,40)}catch(e){o.className='sm bad';o.textContent=coachErr(e)}},
   demoOn:async()=>{await makeDemo();toast('Beispieldaten eingefügt');render()},demoOff:async()=>{await removeDemo();toast('Beispieldaten entfernt');render()},
-  hxml:importXML,hsync:()=>healthSync(true),wclip:async()=>{try{const t=await navigator.clipboard.readText();if(!t){toast('Zwischenablage ist leer');return}await wpaste(t)}catch(e){toast('Kein Zugriff auf die Zwischenablage. Bitte ins Feld einfügen.')}},wpaste:()=>wpaste(),export:exportAll};
+  wclip:async()=>{try{const t=await navigator.clipboard.readText();if(!t){toast('Zwischenablage ist leer');return}await wpaste(t)}catch(e){toast('Kein Zugriff auf die Zwischenablage. Bitte ins Feld einfügen.')}},wpaste:()=>wpaste(),export:exportAll};
 document.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;try{localStorage.setItem('fc-tab',JSON.stringify({tab,t:Date.now()}))}catch(e){}if(tab==='heute')day=today();render();window.scrollTo(0,0);return}
   const b=e.target.closest('[data-act]');if(b&&A[b.dataset.act]){A[b.dataset.act](b)}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cq')send();if(e.key==='Escape'&&$('#sheet').classList.contains('on'))closeSheet()});
 
 (async()=>{
   await KV.open();try{const x=+localStorage.getItem('fc-xmlrun')||0,pk=JSON.parse(localStorage.getItem('fc-pick')||'null');if((x&&Date.now()-x<9e5)||(pk&&pk.kind==='xml'&&Date.now()-pk.t<9e5)){S.hmsg='iOS hat die App beim Health-Import neu gestartet, vermutlich ist export.xml zu groß für den Browser. Nutzen Sie für das Gewicht den Kurzbefehl (siehe unten).';tab='coach'}localStorage.removeItem('fc-xmlrun');localStorage.removeItem('fc-pick')}catch(e){}try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-  await load();setTimeout(()=>healthSync(false),800);
+  await load();
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
 }
