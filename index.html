@@ -533,7 +533,7 @@ function rHeute(){
   if(!S.sessions.length&&!S.isNew)h=`<div class="card" style="border:2px solid var(--acc)"><b>Noch keine Trainingshistorie.</b><p class="sm mute" style="margin:4px 0 10px">Haben Sie eine Startdatei oder Sicherung, importieren Sie sie hier.</p><button class="pri" data-act="seed">Datei importieren</button></div>`+h;
   h=bakBanner()+h;
   h+=`<div class="card"><div class="row"><h3 class="sp" style="margin:0">Körpergewicht${demoPill()}</h3>${(()=>{const wk=weekly(),i=wk.findIndex(x=>x.mon===monday(day));const c=wk[i];if(!c)return a7?`<span class="mute sm">7-Tage-Schnitt ${n1(a7)} kg</span>`:'';return`<span class="sm"><span class="mute">Ø KW ${c.kw}:</span> <b>${f1(c.avg)} kg</b> <span class="${dcls(c.diff)}">${c.diff==null?'':sgn(c.diff)+' kg'}</span></span>`})()}</div>
-  <div style="margin-top:8px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px"><input id="wkg" inputmode="decimal" placeholder="kg" value="${wd?esc(kg(wd.kg)):''}" aria-label="Gewicht in kg"><input id="wbf" inputmode="decimal" placeholder="KF %" value="${wd&&wd.bf?esc(kg(wd.bf)):''}" aria-label="Körperfett in Prozent"><button class="pri" data-act="saveW">Speichern</button></div></div>`;
+  <div style="margin-top:8px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px"><input id="wkg" inputmode="decimal" placeholder="kg" value="${wd?esc(kg(wd.kg)):''}" aria-label="Gewicht in kg"><input id="wbf" inputmode="decimal" placeholder="KF %" value="${wd&&wd.bf?esc(kg(wd.bf)):''}" aria-label="Körperfett in Prozent"><button class="pri" data-act="saveW">Speichern</button></div><button class="ghost sm" data-act="wclip" style="margin-top:6px">↻ Gewicht aus Health übernehmen</button></div>`;
   h+=`<div class="card">`;
   for(const sl of SLOTS){const es=dayEnts(day).filter(e=>e.slot===sl);const k=es.reduce((a,e)=>a+e.kcal,0);
     h+=`<div class="meal"><div class="row"><h3 class="sp" style="margin:0">${sl}</h3><span class="mute sm">${k?n0(k)+' kcal':''}</span><button class="sm pri" data-act="addFood" data-slot="${sl}" aria-label="${sl} hinzufügen">+</button></div>`;
@@ -1056,7 +1056,7 @@ function pdate(t){t=String(t||'').trim();let m=t.match(/(\d{4})-(\d{1,2})-(\d{1,
   m=t.match(/([A-Za-zÄÖÜäöü]{3})[a-zäöü.]*\s+(\d{1,2}),?\s+(\d{4})/);if(m&&MO[m[1].toLowerCase()])return m[3]+'-'+z2(MO[m[1].toLowerCase()])+'-'+z2(m[2]);
   m=t.match(/(\d{1,2})\.?\s+([A-Za-zÄÖÜäöü]{3})[a-zäöü.]*\s+(\d{4})/);if(m&&MO[m[2].toLowerCase()])return m[3]+'-'+z2(MO[m[2].toLowerCase()])+'-'+z2(m[1]);
   return null}
-async function wpaste(){const L=$('#wpaste').value.split(/\n/);const ch={};let n=0,bad=0;
+async function wpaste(txt){const L=(typeof txt==='string'?txt:($('#wpaste')?$('#wpaste').value:'')).split(/\n/);const ch={};let n=0,bad=0;
   for(const l of L){if(!l.trim())continue;const p=l.split(/[;\t|]/).map(x=>x.trim()).filter(x=>x!=='');let d=null,k=null,bf=null;
     if(p.length>=2){d=pdate(p[0]);k=num(p[1]);bf=p[2]?num(p[2]):null}
     if(!d||!k){bad++;continue}if(k<25||k>300){bad++;continue}
@@ -1064,7 +1064,7 @@ async function wpaste(){const L=$('#wpaste').value.split(/\n/);const ch={};let n
   for(const[m,d]of Object.entries(ch)){const doc=S.wmon[m]||{id:m,d:{}};doc.d={...doc.d,...d};S.wmon[m]=doc;await put('wmon/'+m,doc)}
   if(n)removeDemo();
   toast(n?(n+' Werte übernommen'+(bad?', '+bad+' Zeilen ohne erkennbares Datum übersprungen':'')):(bad?'Keine Werte erkannt: Jede Zeile braucht Datum;Gewicht, z. B. 2026-12-10;78,4':'Keine Werte gefunden'));
-  if(n){$('#wpaste').value='';render()}}
+  if(n){if($('#wpaste'))$('#wpaste').value='';render()}}
 async function exportAll(){const t=JSON.stringify({profile:S.profile,plans:S.plans,sessions:S.sessions,foods:S.foods,recipes:S.recipes,days:S.days,wmon:S.wmon,notes:S.notes});try{await navigator.clipboard.writeText(t);toast('Daten kopiert ('+Math.round(t.length/1024)+' KB)')}catch(e){toast('Kopieren nicht möglich')}}
 
 /* ---------- Ereignisse ---------- */
@@ -1087,7 +1087,7 @@ const A={dprev:()=>{day=addD(day,-1);render()},dnext:()=>{day=addD(day,1);render
   saveS:async()=>{try{localStorage.setItem('fc-key',$('#skey').value.trim());localStorage.setItem('fc-model',$('#smod').value)}catch(e){}S.profile.name=$('#snm').value.trim();myName=S.profile.name;await put('profile/me',S.profile);toast('Einstellungen gespeichert');render()},
   testKey:async()=>{try{localStorage.setItem('fc-key',$('#skey').value.trim());localStorage.setItem('fc-model',$('#smod').value)}catch(e){}const o=$('#stest');o.textContent='Teste …';try{const t=await ask('Antworte nur mit dem Wort OK.',{});o.className='sm acc';o.textContent='Verbindung steht ('+mainModel()+'): '+t.slice(0,40)}catch(e){o.className='sm bad';o.textContent=coachErr(e)}},
   demoOn:async()=>{await makeDemo();toast('Beispieldaten eingefügt');render()},demoOff:async()=>{await removeDemo();toast('Beispieldaten entfernt');render()},
-  hxml:importXML,wclip:async()=>{try{const t=await navigator.clipboard.readText();if(!t){toast('Zwischenablage ist leer');return}$('#wpaste').value=t;await wpaste()}catch(e){toast('Kein Zugriff auf die Zwischenablage. Bitte ins Feld einfügen.')}},wpaste,export:exportAll};
+  hxml:importXML,wclip:async()=>{try{const t=await navigator.clipboard.readText();if(!t){toast('Zwischenablage ist leer');return}await wpaste(t)}catch(e){toast('Kein Zugriff auf die Zwischenablage. Bitte ins Feld einfügen.')}},wpaste:()=>wpaste(),export:exportAll};
 document.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;try{localStorage.setItem('fc-tab',JSON.stringify({tab,t:Date.now()}))}catch(e){}if(tab==='heute')day=today();render();window.scrollTo(0,0);return}
   const b=e.target.closest('[data-act]');if(b&&A[b.dataset.act]){A[b.dataset.act](b)}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cq')send();if(e.key==='Escape'&&$('#sheet').classList.contains('on'))closeSheet()});
