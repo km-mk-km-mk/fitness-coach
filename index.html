@@ -98,6 +98,8 @@ textarea{min-height:90px;resize:vertical}
 header{background:color-mix(in srgb,var(--bg) 70%,transparent)!important;-webkit-backdrop-filter:blur(20px) saturate(1.8);backdrop-filter:blur(20px) saturate(1.8);padding-bottom:18px!important;margin-bottom:-10px;-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent)}
 #updbar{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:30;display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-radius:16px;background:var(--ink);color:var(--bg);font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25)}#updbar span{flex:1}
 .hrow{flex-wrap:nowrap!important}.hrow h1{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(24px,7.4vw,32px)}.hrow .dnav{flex:none}.hrow .dnav button{min-width:32px!important;min-height:34px}.hrow #dlabel{min-width:76px!important;font-size:14px}
+.qrow{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+#dlg{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:20px}#dlg .dbox{background:var(--bg);border-radius:20px;padding:18px;max-width:380px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.3)}#dlg h3{margin:0 0 8px}#dlg .dbtn{display:flex;gap:8px;margin-top:14px}#dlg .dbtn button{flex:1}
 </style>
 </head>
 <body>
@@ -466,9 +468,7 @@ function swapMenu(i){const e=S.active.ex[i];
   sheet('Übung tauschen',`<p class="sm mute" style="margin-top:0">Ersatz für <b>${esc(e.name)}</b></p><button class="pri" id="swl" style="width:100%">Aus der Übungsliste wählen</button><button id="swc" style="width:100%;margin-top:8px">Vorschläge vom Coach</button><div id="swo"></div>`,el=>{
    el.querySelector('#swl').onclick=()=>pickExercise(x=>askScope(i,x),'Ersatz für '+e.name);
    el.querySelector('#swc').onclick=()=>swapEx(i,el.querySelector('#swo'))},true)}
-function askScope(i,x){const e=S.active.ex[i];
-  sheet('Nur heute oder dauerhaft?',`<p>${esc(e.name)} wird ersetzt durch <b>${esc(x.name)}</b>${x.variant?' <span class="mute">('+esc(x.variant)+')</span>':''}.</p><div class="row"><button class="pri" id="sc1">Nur heute</button><button id="sc2">Dauerhaft im Plan</button></div>`,el=>{
-   el.querySelector('#sc1').onclick=()=>doSwap(i,x,false);el.querySelector('#sc2').onclick=()=>doSwap(i,x,true)},true)}
+function askScope(i,x){const e=S.active.ex[i];dlg('Nur heute oder dauerhaft?',`<p>${esc(e.name)} wird ersetzt durch <b>${esc(x.name)}</b>${x.variant?' ('+esc(x.variant)+')':''}.</p>`,[{l:'Dauerhaft im Plan',f:()=>doSwap(i,x,true)},{l:'Nur heute',cls:'pri',f:()=>doSwap(i,x,false)}])}
 function doSwap(i,x,plan){const e=S.active.ex[i];const ne={id:x.id||'x'+uid(),name:x.name,variant:x.variant||'',lo:x.lo||e.lo,hi:x.hi||e.hi,rest:e.rest||120,done:false,sets:e.sets.map(()=>({w:'',r:'',rir:'',done:false}))};
   if(plan){const p=S.plans[S.active.plan];const k=p&&p.ex.findIndex(y=>y.id===e.id);if(p&&k>=0){p.ex[k]={id:ne.id,name:ne.name,variant:ne.variant,sets:e.sets.length,lo:ne.lo,hi:ne.hi,rest:ne.rest};put('plans/'+p.id,p)}}
   S.active.ex[i]=ne;saveActive();toast(plan?'Im Plan dauerhaft ersetzt':'Nur für heute getauscht');stack.length=0;openWO();openEx(i)}
@@ -502,8 +502,10 @@ async function syncFoods(manual){const tok=ghTok();if(!tok){if(manual)toast('Bit
     try{localStorage.setItem('fc-ghat',String(Date.now()))}catch(e){}if(manual)toast(changed?'Lebensmittel im Repository gespeichert':'Alles aktuell');const st=$('#ghst');if(st)st.textContent=ghInfo()}
   catch(e){noFoodSync=false;if(manual)toast('Abgleich fehlgeschlagen: '+e.message);console.log(e)}}
 function ghInfo(){try{const t=+localStorage.getItem('fc-ghat')||0;return t?'Zuletzt abgeglichen: '+new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}catch(e){return''}}
-const APPV='2026.12.11-22';
+const APPV='2026.12.11-23';
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV&&!document.getElementById('updbar')){const b=document.createElement('div');b.id='updbar';b.innerHTML='<span>Neue Version verfügbar</span><button class="sm pri">Jetzt laden</button>';b.querySelector('button').onclick=async()=>{try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(x=>x.update()))}catch(e){}location.reload()};document.body.appendChild(b)}}catch(e){}}
+function dlg(title,html,btns){const d=document.createElement('div');d.id='dlg';d.innerHTML=`<div class="dbox"><h3>${esc(title)}</h3><div class="sm">${html}</div><div class="dbtn">${btns.map((b,i)=>`<button class="${b.cls||''}" data-di="${i}">${esc(b.l)}</button>`).join('')}</div></div>`;
+  document.body.appendChild(d);const close=()=>d.remove();d.addEventListener('click',e=>{if(e.target===d)close()});d.querySelectorAll('[data-di]').forEach(x=>x.onclick=()=>{close();const f=btns[+x.dataset.di].f;f&&f()});return close}
 const importSeed=b=>importFile(b);
 /* ---------- Berechnungen ---------- */
 const EXN={};
@@ -916,24 +918,27 @@ function avgExDur(exId){const L=S.sessions.filter(s=>s.exdur&&s.exdur[exId]).sli
 function durStats(){const L=S.sessions.filter(s=>s.exdur);const ex={};for(const s of L)for(const[id,sec]of Object.entries(s.exdur)){(ex[id]=ex[id]||[]).push({sec,n:s.sets.filter(x=>x.ex===id).length})}
   const lines=Object.entries(ex).map(([id,a])=>{const sec=a.reduce((t,x)=>t+x.sec,0)/a.length,n=a.reduce((t,x)=>t+x.n,0)/a.length;return`${exName(id)}: Ø ${n1(sec/60)} min für Ø ${n1(n)} Sätze`});
   const sd=S.sessions.filter(s=>s.dur&&s.src!=='nutrilize').slice(0,10);return{lines,avg:sd.length?Math.round(sd.reduce((t,s)=>t+s.dur,0)/sd.length):null,n:L.length}}
-function quickPlan(){
-  sheet('Einheit zusammenstellen',`<p class="sm mute">Der Coach stellt eine Einheit passend zu Ihrer Zeit zusammen, berücksichtigt Rhythmus, letzte Einheiten, Erholung und wie lange Ihre Übungen im Schnitt dauern.</p>
-   <label class="f">Verfügbare Zeit</label><div class="chips" id="qmins">${[20,30,45,60,75].map(m=>`<button class="sm${m===30?' on':''}" data-min="${m}">${m} min</button>`).join('')}</div>
-   <label class="f" for="qfoc">Wunsch (optional)</label><input id="qfoc" placeholder="z. B. Fokus Oberkörper, Finger schonen, nur Geräte">
-   <button class="pri" id="qgo" style="margin-top:12px;width:100%">Vorschlag erstellen</button><div id="qout" style="margin-top:12px"></div>`,
-  el=>{let mins=30;el.querySelectorAll('[data-min]').forEach(b=>b.onclick=()=>{mins=+b.dataset.min;el.querySelectorAll('[data-min]').forEach(x=>x.classList.toggle('on',x===b))});
+function nextPlanId(){const td=today();for(let k=0;k<=14;k++){const p=plannedFor(addD(td,k));if(p&&p!=='rest'&&S.plans[p])return p}const ps=Object.values(S.plans).filter(p=>!p.temp).sort((a,b)=>a.order-b.order);return ps[0]&&ps[0].id}
+function quickPlan(){let mins=45,base=nextPlanId();const plans=Object.values(S.plans).filter(p=>!p.temp).sort((a,b)=>a.order-b.order);
+  sheet('Einheit nach Zeit',()=>`<p class="sm mute" style="margin-top:0">Der Coach kürzt Ihren Plan auf die verfügbare Zeit. Er nutzt Ihre gemessenen Übungsdauern, behält die wichtigsten Übungen und gibt Startgewichte aus Ihrem Verlauf vor.</p>
+   <label class="f">Verfügbare Zeit</label><div class="chips" id="qmins">${[20,30,45,60,75].map(m=>`<button class="sm${m===mins?' on':''}" data-min="${m}">${m} min</button>`).join('')}</div>
+   <label class="f" for="qbase">Grundlage</label><select id="qbase">${plans.map(p=>`<option value="${esc(p.id)}"${p.id===base?' selected':''}>${esc(p.name)}${p.id===plannedFor(today())?' (heute dran)':p.id===nextPlanId()?' (als Nächstes dran)':''}</option>`).join('')}</select>
+   <label class="f" for="qfoc">Wunsch (optional)</label><input id="qfoc" placeholder="z. B. Finger schonen, nur Geräte, Beine weglassen">
+   <button class="pri" id="qgo" style="margin-top:12px;width:100%">Einheit zusammenstellen</button><div id="qout" style="margin-top:12px"></div>`,
+  el=>{el.querySelectorAll('[data-min]').forEach(b=>b.onclick=()=>{mins=+b.dataset.min;el.querySelectorAll('[data-min]').forEach(x=>x.classList.toggle('on',x===b))});
+   el.querySelector('#qbase').onchange=e=>{base=e.target.value};
    el.querySelector('#qgo').onclick=async()=>{const out=el.querySelector('#qout'),b=el.querySelector('#qgo');b.classList.add('busy');out.innerHTML='<p class="mute">Coach plant …</p>';
-     const lib=allEx().filter(x=>x.cat!=='Stretching').map(x=>`${x.id}|${x.name}${x.variant?' ('+x.variant+')':''}`).join('\n');
-     try{const r=await ask(`${SYS}\n\nDATEN:\n${ctx()}\n\nÜBUNGSKATALOG (id|Name):\n${lib}\n\nAUFGABE: Stelle eine Einheit für genau ${mins} Minuten zusammen (inkl. Pausen, Satzdauer realistisch nach den gemessenen Übungsdauern, sonst ca. 2,5 min pro Satz inkl. Pause). Wunsch: ${el.querySelector('#qfoc').value.trim()||'keiner'}. Bevorzuge Übungen aus dem heute geplanten Plan bzw. Rhythmus, berücksichtige Erholung seit den letzten Einheiten. Verwende nur ids aus dem Katalog.\nJSON: {"name":"kurzer Name","minutes":0,"why":"1-2 Sätze","ex":[{"id":"","sets":2,"lo":6,"hi":8,"rest":90}]}`,{json:true});
-       const ex=(r.ex||[]).map(x=>{const m=allEx().find(y=>y.id===x.id);return m?{...m,sets:Math.max(1,+x.sets||2),lo:+x.lo||m.lo||8,hi:+x.hi||m.hi||10,rest:+x.rest||m.rest||120}:null}).filter(Boolean);
-       if(!ex.length)throw new Error('Kein gültiger Vorschlag');
-       out.innerHTML=`<div class="card"><b>${esc(r.name||'Kurze Einheit')}</b> <span class="pill">${esc(r.minutes||mins)} min</span><p class="sm mute" style="margin:6px 0">${esc(r.why||'')}</p>${ex.map(x=>`<div class="sm" style="padding:4px 0;border-top:1px solid var(--line)">${esc(x.name)} <span class="mute">${esc(x.variant||'')}</span> · ${x.sets} × ${x.lo}–${x.hi}</div>`).join('')}</div><div class="row"><button class="pri sp" id="qstart">▶ Starten</button><button id="qsave">Als Plan speichern</button></div>`;
-       const mk=()=>({id:'q'+uid(),name:r.name||'Kurze Einheit',order:Object.keys(S.plans).length,ex:ex.map(x=>({id:x.id,name:x.name,variant:x.variant||'',sets:x.sets,lo:x.lo,hi:x.hi,rest:x.rest}))});
+     const bp=S.plans[base];const dz=durStats();
+     const planTxt=bp?bp.ex.map((e,k)=>{const sg=suggest(e);const d=avgExDur(e.id);return`${k+1}. ${e.id}|${e.name}${e.variant?' ('+e.variant+')':''}: ${e.sets} Sätze, ${e.lo}-${e.hi} Wdh., Pause ${e.rest||120} s${d?', gemessen Ø '+d+' min':''}${sg.lines&&sg.lines.length?', Vorschlag '+sg.lines.map(l=>kg(l.w)+'×'+l.r).join(' / '):''}${stagn(e.id)?' [Stagnation]':''}`}).join('\n'):'(kein Plan)';
+     const lib=allEx().filter(x=>x.cat!=='Stretching').map(x=>`${x.id}|${x.name}${x.variant?' ('+x.variant+')':''}`).join('; ');
+     try{const r=await ask(`${SYS}\n\nDATEN:\n${ctx(false)}\n\nGRUNDLAGE IST DIESER PLAN DES NUTZERS (${bp?bp.name:'–'}):\n${planTxt}\n${dz.n?'Ø Einheitsdauer bisher: '+dz.avg+' min.':''}\n\nWEITERE ÜBUNGEN (nur falls zwingend nötig): ${lib}\n\nAUFGABE: Kürze bzw. verdichte den Plan auf genau ${mins} Minuten inklusive Pausen und Gerätewechsel. Regeln: 1) Übungen und Reihenfolge des Plans beibehalten. 2) Zuerst Sätze reduzieren (mindestens 1 harter Satz), dann Isolationsübungen streichen, Grundübungen behalten. 3) Für die Dauer die gemessenen Übungsdauern nutzen, sonst ca. 2,5 min pro Satz inkl. Pause; bei Zeitnot Pausen auf 90 s verkürzen. 4) Nur ersetzen, wenn der Wunsch des Nutzers es verlangt. 5) Bei mehr Zeit als der Plan braucht: keine Übungen erfinden, sondern beim Plan bleiben. Wunsch: ${el.querySelector('#qfoc').value.trim()||'keiner'}.\nJSON: {"name":"kurzer Name","minutes":0,"why":"1-2 Sätze, was gekürzt wurde","ex":[{"id":"","sets":2,"lo":6,"hi":8,"rest":90,"min":6}]}`,{json:true});
+       const ex=(r.ex||[]).map(x=>{const m=(bp&&bp.ex.find(y=>y.id===x.id))||allEx().find(y=>y.id===x.id);return m?{...m,sets:Math.max(1,+x.sets||m.sets||2),lo:+x.lo||m.lo||8,hi:+x.hi||m.hi||10,rest:+x.rest||m.rest||120,min:+x.min||0}:null}).filter(Boolean);
+       if(!ex.length)throw new Error('Kein gültiger Vorschlag');const tot=ex.reduce((s,x)=>s+(x.min||0),0);
+       out.innerHTML=`<div class="card" style="margin:0 0 10px"><div class="row" style="flex-wrap:nowrap"><b class="sp">${esc(r.name||'Kurze Einheit')}</b><span class="pill">${esc(r.minutes||tot||mins)} min</span></div><p class="sm mute" style="margin:6px 0">${esc(r.why||'')}</p>${ex.map(x=>{const sg=suggest(x);const w=sg.lines&&sg.lines[0];return`<div class="qrow">${exPic(x.id,'exth')}<div class="sp"><div class="sm"><b>${esc(x.name)}</b></div><div class="xs mute">${x.sets} × ${x.lo}–${x.hi}${w?' · '+esc(kg(w.w))+' kg × '+esc(w.r):''}${x.min?' · ~'+x.min+' min':''}</div></div></div>`}).join('')}</div><div class="row"><button class="pri sp" id="qstart">▶ Starten</button><button id="qsave">Als Plan speichern</button></div>`;
+       const mk=()=>({id:'q'+uid(),name:r.name||'Kurze Einheit',base:bp?bp.id:null,order:Object.keys(S.plans).length,ex:ex.map(x=>({id:x.id,name:x.name,variant:x.variant||'',sets:x.sets,lo:x.lo,hi:x.hi,rest:x.rest}))});
        out.querySelector('#qstart').onclick=()=>{const p=mk();p.temp=true;S.plans[p.id]=p;startSession(p.id)};
-       out.querySelector('#qsave').onclick=async()=>{const p=mk();S.plans[p.id]=p;await put('plans/'+p.id,p);toast('Plan gespeichert');closeSheet()};
+       out.querySelector('#qsave').onclick=async()=>{const p=mk();delete p.base;S.plans[p.id]=p;await put('plans/'+p.id,p);toast('Als Plan gespeichert');closeSheet()};
      }catch(e){out.innerHTML='<p class="bad">'+esc(coachErr(e))+'</p>'}b.classList.remove('busy')}},false,true)}
-
-
 function plansSorted(){return Object.values(S.plans).sort((a,b)=>a.order-b.order)}
 const hms=ms=>{const s=Math.max(0,Math.floor(ms/1000));return z2(Math.floor(s/3600))+':'+z2(Math.floor(s/60)%60)+':'+z2(s%60)};
 const mss=s=>Math.floor(s/60)+':'+z2(s%60);
@@ -954,7 +959,7 @@ function startSession(pid){
   if(S.active){if(S.active.plan===pid)return openWO();
     return sheet('Laufende Einheit',`<p>„${esc(S.active.planName)}“ läuft noch seit ${esc(swTxt())}.</p><div class="row"><button class="pri" id="sgo">Fortsetzen</button><button id="sfin">Abschließen</button><button class="bad" id="sdis">Verwerfen und neu starten</button></div>`,el=>{el.querySelector('#sgo').onclick=openWO;el.querySelector('#sfin').onclick=finish;el.querySelector('#sdis').onclick=()=>{S.active=null;put('state/active',{id:'active',plan:null,upd:Date.now()});startSession(pid)}})}
   const p=S.plans[pid];if(!p||!p.ex.length){toast('Plan hat noch keine Übungen');return}
-  S.active={id:'active',plan:pid,planName:p.name,date:today(),start:Date.now(),restEnd:0,upd:Date.now(),ex:p.ex.map(e=>({id:e.id,name:e.name,variant:e.variant||'',lo:e.lo,hi:e.hi,rest:e.rest||120,done:false,sets:Array.from({length:e.sets},()=>({w:'',r:'',rir:'',done:false}))}))};
+  S.active={id:'active',plan:pid,base:p.base||null,planName:p.name,date:today(),start:Date.now(),restEnd:0,upd:Date.now(),ex:p.ex.map(e=>({id:e.id,name:e.name,variant:e.variant||'',lo:e.lo,hi:e.hi,rest:e.rest||120,done:false,sets:Array.from({length:e.sets},()=>({w:'',r:'',rir:'',done:false}))}))};
   saveActive();tab='training';render();openWO();
 }
 function saveActive(){if(S.active)S.active.upd=Date.now();return put('state/active',S.active||{id:'active',plan:null,upd:Date.now()})}
@@ -1004,7 +1009,7 @@ function openEx(i,tabSel){const a=S.active,e=a&&a.ex[i];if(!e)return;let xt=tabS
    el.querySelector('#rms').onclick=()=>{if(e.sets.length>1&&!e.sets[e.sets.length-1].done){e.sets.pop();saveActive();openEx(i,xt);stack.splice(stack.length-2,1)}};
    el.querySelector('#tbtn').onclick=()=>openRest(e);
    if(!e.t0){e.t0=Date.now();saveActive()}
-   el.querySelector('#xrs').onclick=()=>sheet(e.reset?'Technik-Reset entfernen?':'Technik-Reset markieren?',`<p>${e.reset?'Die Markierung für diese Einheit wird entfernt.':'Nutzen Sie den Technik-Reset, wenn Sie das Gewicht bewusst deutlich reduzieren, um die Ausführung neu aufzubauen.'}</p>${e.reset?'':'<ul class="sm" style="padding-left:18px;margin:0 0 12px"><li>Im Verlauf und im Entwicklungsgraph erscheint ab dieser Einheit eine Trennlinie.</li><li>Die Stagnationserkennung und die Vorschläge zählen erst ab hier.</li></ul>'}<div class="row"><button class="pri" id="rsy">${e.reset?'Entfernen':'Markieren'}</button><button id="rsn">Abbrechen</button></div>`,e2=>{e2.querySelector('#rsn').onclick=()=>back();e2.querySelector('#rsy').onclick=()=>{e.reset=!e.reset;saveActive();toast(e.reset?'Technik-Reset markiert':'Technik-Reset entfernt');back();openEx(i,xt);stack.splice(stack.length-2,1)}},true);
+   el.querySelector('#xrs').onclick=()=>dlg(e.reset?'Technik-Reset entfernen?':'Technik-Reset markieren?',e.reset?'<p>Die Markierung für diese Einheit wird entfernt.</p>':'<p>Nutzen Sie den Technik-Reset, wenn Sie das Gewicht bewusst deutlich reduzieren, um die Ausführung neu aufzubauen.</p><ul style="padding-left:18px;margin:0"><li>Im Verlauf und im Entwicklungsgraph erscheint ab dieser Einheit eine Trennlinie.</li><li>Stagnationserkennung und Vorschläge zählen erst ab hier.</li></ul>',[{l:'Abbrechen'},{l:e.reset?'Entfernen':'Markieren',cls:'pri',f:()=>{e.reset=!e.reset;saveActive();toast(e.reset?'Technik-Reset markiert':'Technik-Reset entfernt');openEx(i,xt);stack.splice(stack.length-2,1)}}]);
    el.querySelector('#exfin').onclick=()=>{e.done=true;saveActive();back();openWO();stack.splice(stack.length-2,1)};
    el.querySelector('#xin').onclick=()=>{xt='guide';tabs()};el.querySelector('#xsw').onclick=()=>swapMenu(i);
    const tabs=()=>{el.querySelectorAll('[data-xt]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.xt===xt));const box=el.querySelector('#xtab');
@@ -1051,7 +1056,7 @@ async function finish(){const a=S.active;if(!a)return;const sets=[];
   const id=a.date+'_'+a.plan+(S.sessions.some(x=>x.id===a.date+'_'+a.plan)?'_'+uid():'');
   const exdur={};let prevEnd=a.start;const order=a.ex.filter(e=>e.sets.some(x=>x.done&&x.t)).sort((x,y)=>Math.min(...x.sets.filter(z=>z.t).map(z=>z.t))-Math.min(...y.sets.filter(z=>z.t).map(z=>z.t)));
   for(const e of order){const ts=e.sets.filter(x=>x.done&&x.t).map(x=>x.t);const end=Math.max(...ts);const st=Math.max(prevEnd,Math.min(e.t0||Infinity,Math.min(...ts)-90000));exdur[e.id]=Math.max(30,Math.round((end-st)/1000));prevEnd=end}
-  const sess={id,date:a.date,plan:a.plan,planName:a.planName,sets,dur:Math.max(1,Math.round((Date.now()-a.start)/60000)),start:a.start,exdur,resets:a.ex.filter(e=>e.reset).map(e=>e.id)};
+  const sess={id,date:a.date,plan:a.base||a.plan,quick:a.base?a.plan:undefined,planName:a.planName,sets,dur:Math.max(1,Math.round((Date.now()-a.start)/60000)),start:a.start,exdur,resets:a.ex.filter(e=>e.reset).map(e=>e.id)};
   S.sessions.unshift(sess);put('sessions/'+id,sess);S.active=null;saveActive();try{if(beepNode)beepNode.stop()}catch(e){}
   tickAll();sessView(id,true);
 }
