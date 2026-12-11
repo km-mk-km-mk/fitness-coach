@@ -88,7 +88,7 @@ textarea{min-height:90px;resize:vertical}
 .cal2{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}.c2{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;border-radius:12px}.c2 small{font-size:11px;color:var(--mute)}.c2 b{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;font-size:15px}.c2 span{font-size:10px;font-weight:700;color:var(--acc);min-height:13px;white-space:nowrap}
 .c2.td b{background:var(--ink);color:var(--bg)}.c2.dn b{background:var(--acc);color:var(--accink)}.c2.td.dn b{box-shadow:0 0 0 2px var(--ink)}
 .ib.sm2{width:34px;height:34px;min-height:34px;font-size:18px}
-#chat{max-height:calc(100dvh - 250px);min-height:calc(100dvh - 250px);overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
+#chat{overflow-y:auto;overscroll-behavior:contain;padding-right:2px;-webkit-overflow-scrolling:touch}.chatin{position:static!important}
 .qa{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 2px}.qa button{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:62px;padding:8px 2px;font-size:12px;border-radius:14px}.qa svg{width:22px;height:22px;color:var(--acc)}
 .seg2.full4{display:grid;grid-template-columns:repeat(4,1fr);width:100%}.seg2.full4 button{padding:0 4px}
 .fic{width:38px;height:38px;flex:none;display:grid;place-items:center;font-size:22px;border-radius:12px;background:var(--card2)}
@@ -513,7 +513,7 @@ async function syncFoods(manual){const tok=ghTok();if(!tok){if(manual)toast('Bit
     try{localStorage.setItem('fc-ghat',String(Date.now()))}catch(e){}if(manual)toast(changed?'Lebensmittel im Repository gespeichert':'Alles aktuell');const st=$('#ghst');if(st)st.textContent=ghInfo()}
   catch(e){noFoodSync=false;if(manual)toast('Abgleich fehlgeschlagen: '+e.message);console.log(e)}}
 function ghInfo(){try{const t=+localStorage.getItem('fc-ghat')||0;return t?'Zuletzt abgeglichen: '+new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}catch(e){return''}}
-const APPV='2026.12.11-30';
+const APPV='2026.12.11-31';
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV&&!document.getElementById('updbar')){const b=document.createElement('div');b.id='updbar';b.innerHTML='<span>Neue Version verfügbar</span><button class="sm pri">Jetzt laden</button>';b.querySelector('button').onclick=async()=>{try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(x=>x.update()))}catch(e){}location.reload()};document.body.appendChild(b)}}catch(e){}}
 function dlg(title,html,btns){const d=document.createElement('div');d.id='dlg';d.innerHTML=`<div class="dbox"><h3>${esc(title)}</h3><div class="sm">${html}</div><div class="dbtn">${btns.map((b,i)=>`<button class="${b.cls||''}" data-di="${i}">${esc(b.l)}</button>`).join('')}</div></div>`;
   document.body.appendChild(d);const close=()=>d.remove();d.addEventListener('click',e=>{if(e.target===d)close()});d.querySelectorAll('[data-di]').forEach(x=>x.onclick=()=>{close();const f=btns[+x.dataset.di].f;f&&f()});return close}
@@ -1233,7 +1233,9 @@ function coachOpen(){chatFrom=S.chat.length;sheet('Coach',()=>`<div class="chips
    el.querySelector('#csend').onclick=()=>send(ta.value);el.querySelector('#cci').onclick=checkin;
    el.querySelectorAll('[data-cq]').forEach(b=>b.onclick=()=>send(b.dataset.cq));
    const hb=el.querySelector('#chist');if(hb)hb.onclick=chatHistory;
-   bindActs(el);const c=el.querySelector('#chat');setTimeout(()=>{c.scrollTop=c.scrollHeight},30)},false,true)}
+   bindActs(el);const c=el.querySelector('#chat');setTimeout(()=>{fitChat();c.scrollTop=c.scrollHeight},30)},false,true)}
+function fitChat(){const c=$('#chat'),ci=$('.chatin');if(!c||!ci)return;const vh=window.visualViewport?visualViewport.height:innerHeight;const top=c.getBoundingClientRect().top;const h=Math.max(140,Math.floor(vh-top-ci.offsetHeight-6));c.style.height=c.style.maxHeight=c.style.minHeight=h+'px';const b=$('#sheetbox');if(b)b.scrollTop=0}
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>{const c=$('#chat');if(c){const end=c.scrollHeight-c.scrollTop-c.clientHeight<60;fitChat();if(end)c.scrollTop=c.scrollHeight}});addEventListener('resize',()=>fitChat());
 function bindActs(el){el.querySelectorAll('[data-ap]').forEach(b=>b.onclick=async()=>{const[k,j]=b.dataset.ap.split(':').map(Number);const m=S.chat[k],a=m&&m.acts&&m.acts[j];if(!a)return;
   try{await applyAct(a);a.done=true;put('state/chat',{id:'chat',msgs:S.chat});b.outerHTML='<span class="acc sm">✓ übernommen</span>';b.closest&&0;toast('Übernommen');try{render()}catch(e){}}catch(e){toast('Nicht möglich: '+e.message)}})}
 async function send(q){q=String(q||'').trim();if(!q)return;const chat=$('#chat');if(!chat)return;const ta=$('#cq');if(ta){ta.value='';ta.style.height='auto'}
