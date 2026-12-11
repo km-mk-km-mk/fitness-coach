@@ -53,6 +53,8 @@ textarea{min-height:90px;resize:vertical}
 .rdiv{display:flex;align-items:center;gap:8px;color:var(--warn);font-size:12px;font-weight:700;margin:8px 0}.rdiv::before,.rdiv::after{content:"";flex:1;border-top:1.5px dashed var(--warn)}
 .scanbox{position:relative;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:4/3}.scanbox video{width:100%;height:100%;object-fit:cover;display:block}.scanline{position:absolute;left:12%;right:12%;top:50%;border-top:2px solid var(--acc);box-shadow:0 0 12px var(--acc)}#timer{cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.exfig{--figbg:var(--card2);background:var(--card2);border-radius:16px;overflow:hidden;margin:4px 0 12px;aspect-ratio:10/7;width:100%;max-height:240px;display:flex;align-items:center;justify-content:center}.exfig svg{width:100%;height:100%}img.exfig{object-fit:cover}
+.exth{--figbg:var(--card2);width:58px;height:41px;border-radius:9px;background:var(--card2);flex:none;overflow:hidden}.exth svg{width:100%;height:100%}img.exth{object-fit:cover}
 </style>
 </head>
 <body>
@@ -129,6 +131,7 @@ label.f{display:block;font-size:13px;color:var(--mute);font-weight:600;margin:10
 <div id="sheet" role="dialog" aria-modal="true"><div id="sheetbox"><div id="sheethead"><button class="sm" data-act="back" id="sback" hidden>‹ Zurück</button><h3 id="stitle" class="sp" style="margin:0"></h3><button class="sm" data-act="close" aria-label="Schließen">✕</button></div><div id="sbody"></div></div></div>
 <div id="toast"></div>
 <input type="file" id="fpick" accept="image/*" hidden>
+<script src="fig.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -394,6 +397,8 @@ async function backupFile(){const all=await KV.all();delete all['state/active'];
 function bakBanner(){if(!S.sessions.length)return '';let last=0,snz=0;try{last=+localStorage.getItem('fc-lastbak')||0;snz=+localStorage.getItem('fc-baksnooze')||0}catch(e){}
   const now=Date.now(),D=864e5;if(snz>now)return '';const age=last?Math.floor((now-last)/D):null;if(age!==null&&age<7)return '';
   return `<div class="card" style="border:1px solid var(--warn)"><b>Datensicherung</b><p class="sm mute" style="margin:4px 0 10px">${age===null?'Sie haben noch keine Sicherung erstellt.':'Letzte Sicherung vor '+age+' Tagen.'} Ihre Daten liegen nur auf diesem iPhone. Sichern Sie sie in iCloud Drive (Teilen → „In Dateien sichern“).</p><div class="row" style="gap:8px"><button class="pri" data-act="backup">Jetzt sichern</button><button data-act="bakLater">Morgen erinnern</button></div></div>`}
+let PHOTOS={};fetch('geraete/index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).then(j=>{PHOTOS=j||{};if(Object.keys(PHOTOS).length)try{render()}catch(e){}}).catch(()=>{});
+function exPic(id,cls){const ph=PHOTOS[id];if(ph)return `<img class="${cls} ph" src="geraete/${encodeURIComponent(ph)}" alt="" loading="lazy">`;const sv=typeof FIG!=='undefined'&&FIG.svg(id);return sv?`<div class="${cls}">${sv}</div>`:(cls==='exth'?'<div class="exth"></div>':'')}
 const importSeed=b=>importFile(b);
 /* ---------- Berechnungen ---------- */
 const EXN={};
@@ -688,7 +693,7 @@ function pickExercise(cb,title){let cat='',eq='';
    <div class="chips" style="margin:2px 0 8px"><button class="sm on" data-q="">Alle Geräte</button>${EQS.map(c=>`<button class="sm" data-q="${c}">${c}</button>`).join('')}</div><div id="xr"></div>`,
   el=>{const q=el.querySelector('#xq');
    const go=()=>{const s=q.value.trim().toLowerCase();const L=allEx().filter(x=>(!cat||x.cat===cat)&&(!eq||x.eq===eq)&&(!s||(x.name+' '+(x.variant||'')+' '+(x.eq||'')).toLowerCase().includes(s)));
-     el.querySelector('#xr').innerHTML=L.slice(0,80).map(x=>`<div class="res" data-x="${esc(x.id)}"><div class="sp"><div>${esc(x.name)}</div><div class="xs mute">${esc(x.variant||'')}${x.cat?' · '+esc(x.cat):''}</div></div><span class="pill">${esc(x.eq||'Eigene')}</span></div>`).join('')+(s?`<div class="res" data-new="1"><div class="sp">„${esc(q.value.trim())}“ als eigene Übung anlegen</div><b>+</b></div>`:'')+(L.length>80?'<p class="xs mute">Weitere Treffer: Suche verfeinern.</p>':'');
+     el.querySelector('#xr').innerHTML=L.slice(0,80).map(x=>`<div class="res" data-x="${esc(x.id)}">${exPic(x.id,'exth')}<div class="sp"><div>${esc(x.name)}</div><div class="xs mute">${esc(x.variant||'')}${x.cat?' · '+esc(x.cat):''}</div></div><span class="pill">${esc(x.eq||'Eigene')}</span></div>`).join('')+(s?`<div class="res" data-new="1"><div class="sp">„${esc(q.value.trim())}“ als eigene Übung anlegen</div><b>+</b></div>`:'')+(L.length>80?'<p class="xs mute">Weitere Treffer: Suche verfeinern.</p>':'');
      el.querySelectorAll('[data-x]').forEach(d=>d.onclick=()=>cb(allEx().find(y=>y.id===d.dataset.x)));const n=el.querySelector('[data-new]');if(n)n.onclick=()=>cb({id:'x'+uid(),name:q.value.trim(),variant:'',lo:8,hi:10,rest:120,cat:'',eq:''})};
    el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{cat=b.dataset.c;el.querySelectorAll('[data-c]').forEach(x=>x.classList.toggle('on',x===b));go()});
    el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{eq=b.dataset.q;el.querySelectorAll('[data-q]').forEach(x=>x.classList.toggle('on',x===b));go()});
@@ -759,7 +764,7 @@ function rhyEdit(){const cur=rhythm();let seq=cur?[...cur.seq]:['gka','rest','gk
 function planView(id,edit){const p=S.plans[id];if(!p)return;
   const body=()=>`<div class="row" style="margin-bottom:6px"><span class="xs mute sp">${p.ex.length} Übungen, ${p.ex.reduce((s,e)=>s+e.sets,0)} Sätze${avgDur(id)?' · Ø '+avgDur(id)+' min':''}</span><button class="sm" id="pedit">${edit?'Fertig':'Bearbeiten'}</button></div>
    ${p.ex.map((e,i)=>edit?`<div class="exc"><div class="sp"><div><b>${esc(e.name)}</b></div><div class="xs mute">${esc(e.variant||'')}</div><div class="row" style="margin-top:6px;flex-wrap:nowrap"><input aria-label="Sätze" data-f="sets" data-i="${i}" inputmode="numeric" value="${e.sets}" style="width:56px"><span class="xs mute">Sätze</span><input aria-label="Wdh. von" data-f="lo" data-i="${i}" inputmode="numeric" value="${e.lo}" style="width:52px"><span class="xs mute">bis</span><input aria-label="Wdh. bis" data-f="hi" data-i="${i}" inputmode="numeric" value="${e.hi}" style="width:52px"></div></div><div class="ord"><button class="sm" data-mv="${i}" data-d="-1" aria-label="Nach oben">↑</button><button class="sm" data-mv="${i}" data-d="1" aria-label="Nach unten">↓</button><button class="sm" data-rm="${i}" aria-label="Entfernen">✕</button></div></div>`
-     :`<div class="exc" data-info="${i}" style="cursor:pointer"><div class="sp"><div><b>${esc(e.name)}</b></div><div class="xs mute">${esc(e.variant||'')}</div><div class="xs mute">${e.sets} Sätze, ${e.lo}–${e.hi} ${isTimed(e)?'Sek.':'Wdh.'}${lastTop(e.id)?' · zuletzt '+esc(lastTop(e.id)):''}${stagn(e.id)?' · <span class="warn">Stagnation</span>':''}</div></div><span class="mute">›</span></div>`).join('')||'<p class="mute">Noch keine Übungen.</p>'}
+     :`<div class="exc" data-info="${i}" style="cursor:pointer">${exPic(e.id,'exth')}<div class="sp"><div><b>${esc(e.name)}</b></div><div class="xs mute">${esc(e.variant||'')}</div><div class="xs mute">${e.sets} Sätze, ${e.lo}–${e.hi} ${isTimed(e)?'Sek.':'Wdh.'}${lastTop(e.id)?' · zuletzt '+esc(lastTop(e.id)):''}${stagn(e.id)?' · <span class="warn">Stagnation</span>':''}</div></div><span class="mute">›</span></div>`).join('')||'<p class="mute">Noch keine Übungen.</p>'}
    ${edit?`<button class="ghost" id="nexb">+ Übung hinzufügen</button><label class="f">Planname</label><input id="pname" value="${esc(p.name)}"><div class="row" style="margin-top:12px"><button class="bad" id="pdel">Plan löschen</button></div>`:''}
    <div class="stick"><button class="pri sp" id="pstart">▶ Einheit starten</button></div>`;
   sheet(p.name,body,el=>{const save=()=>put('plans/'+p.id,p);
@@ -773,7 +778,7 @@ function planView(id,edit){const p=S.plans[id];if(!p)return;
    const pd=el.querySelector('#pdel');if(pd)pd.onclick=()=>sheet('Plan löschen?',`<p>„${esc(p.name)}“ wird gelöscht. Ihr Trainingsverlauf bleibt erhalten.</p><button class="bad" id="pdy">Endgültig löschen</button>`,e2=>{e2.querySelector('#pdy').onclick=async()=>{delete S.plans[p.id];await del('plans/'+p.id);closeSheet()}},true)},false,true)}
 function lastTop(exId){const h=hist(exId)[0];if(!h)return'';const b=h.sets.reduce((m,s)=>s.w>m.w?s:m,h.sets[0]);return(isTimed({id:exId})?b.r+' s':kg(b.w)+' kg × '+b.r)}
 function exInfo(e){let xt='hist';
-  sheet(e.name,()=>`<div class="xs mute">${esc(e.variant||'')}${e.lo?' · Ziel '+e.lo+'–'+e.hi+(isTimed(e)?' Sek.':' Wdh.'):''}${avgExDur(e.id)?' · Ø '+avgExDur(e.id)+' min pro Einheit':''}</div>
+  sheet(e.name,()=>`${exPic(e.id,'exfig')}<div class="xs mute">${esc(e.variant||'')}${e.lo?' · Ziel '+e.lo+'–'+e.hi+(isTimed(e)?' Sek.':' Wdh.'):''}${avgExDur(e.id)?' · Ø '+avgExDur(e.id)+' min pro Einheit':''}</div>
    <div class="seg" style="margin:12px 0 10px">${[['hist','Historie'],['stat','Entwicklung'],['notes','Notizen'],['guide','Anleitung']].map(([k,l])=>`<button class="sm" data-xt="${k}" aria-pressed="${xt===k}">${l}</button>`).join('')}</div><div id="xtab"></div>`,
   el=>{const tabs=()=>{el.querySelectorAll('[data-xt]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.xt===xt));const box=el.querySelector('#xtab');
      if(xt==='hist')box.innerHTML=histTable(e.id,12);else if(xt==='stat')strengthCard(box,e.id,true);else if(xt==='notes')notesTab(box,e);else guideTab(box,e)};
@@ -901,8 +906,8 @@ function notesTab(box,e){const n=(S.notes[e.id]?.items)||[];const td=n.find(x=>x
   box.querySelector('#ntd').onchange=ev=>{const t=ev.target.value.trim();const doc=S.notes[e.id]||{id:e.id,items:[]};doc.items=(doc.items||[]).filter(x=>x.date!==today());if(t)doc.items.unshift({date:today(),text:t});S.notes[e.id]=doc;put('notes/'+e.id,doc);toast('Notiz gespeichert')}}
 async function addNote(exId,t){const n=S.notes[exId]||{id:exId,items:[]};n.items=[{date:today(),text:t},...(n.items||[])].slice(0,60);S.notes[exId]=n;await put('notes/'+exId,n);toast('Notiz gespeichert')}
 function guideFor(e){return GUIDE[e.id]||(LIBM[e.id]&&LIBM[e.id].g)||S.guides[e.id]||null}
-function guideTab(box,e){const g=guideFor(e);const yt='https://www.youtube.com/results?search_query='+encodeURIComponent(e.name+' '+(e.variant||'')+' richtige Ausführung');
-  box.innerHTML=(g?`<div class="card md"><h3>Einstellung</h3><p>${esc(g.s)}</p><h3>Ausführung</h3><p>${esc(g.a)}</p><h3>Darauf achten</h3><p>${esc(g.c)}</p></div>`:`<p class="mute sm">Für diese Übung ist noch keine Anleitung hinterlegt.</p><button id="gmk">Anleitung vom Coach erstellen</button><div id="gout"></div>`)+
+function guideTab(box,e){const g=guideFor(e);const pic=box.parentElement&&box.parentElement.querySelector('.exfig')?'':exPic(e.id,'exfig');const yt='https://www.youtube.com/results?search_query='+encodeURIComponent(e.name+' '+(e.variant||'')+' richtige Ausführung');
+  box.innerHTML=pic+(g?`<div class="card md"><h3>Einstellung</h3><p>${esc(g.s)}</p><h3>Ausführung</h3><p>${esc(g.a)}</p><h3>Darauf achten</h3><p>${esc(g.c)}</p></div>`:`<p class="mute sm">Für diese Übung ist noch keine Anleitung hinterlegt.</p><button id="gmk">Anleitung vom Coach erstellen</button><div id="gout"></div>`)+
   `<p class="sm" style="margin-top:10px"><a href="${esc(yt)}" target="_blank" rel="noopener" class="acc">Videoanleitungen auf YouTube ansehen ↗</a></p>`;
   const b=box.querySelector('#gmk');if(b)b.onclick=async()=>{b.classList.add('busy');try{const r=await ask(`Erstelle eine knappe Übungsanleitung für "${e.name}" (${e.variant||'Studio'}) auf Deutsch, im Infinitiv-Stil ohne Anrede, ohne Gedankenstriche. JSON {"s":"Einstellung, 1-2 Sätze","a":"Ausführung, 2-3 Sätze","c":"Darauf achten, 2-3 typische Fehler"}`,{json:true,tier:'quick'});const g2={id:e.id,s:r.s||'',a:r.a||'',c:r.c||''};S.guides[e.id]=g2;put('guides/'+e.id,g2);guideTab(box,e)}catch(err){box.querySelector('#gout').innerHTML='<p class="bad">'+esc(coachErr(err))+'</p>';b.classList.remove('busy')}}}
 async function finish(){const a=S.active;if(!a)return;const sets=[];
