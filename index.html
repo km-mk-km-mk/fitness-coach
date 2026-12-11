@@ -97,6 +97,7 @@ textarea{min-height:90px;resize:vertical}
 .distl{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mute)}.distl i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:middle}
 header{background:color-mix(in srgb,var(--bg) 70%,transparent)!important;-webkit-backdrop-filter:blur(20px) saturate(1.8);backdrop-filter:blur(20px) saturate(1.8);padding-bottom:18px!important;margin-bottom:-10px;-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent)}
 #updbar{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:30;display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-radius:16px;background:var(--ink);color:var(--bg);font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25)}#updbar span{flex:1}
+.hrow{flex-wrap:nowrap!important}.hrow h1{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(24px,7.4vw,32px)}.hrow .dnav{flex:none}.hrow .dnav button{min-width:32px!important;min-height:34px}.hrow #dlabel{min-width:76px!important;font-size:14px}
 </style>
 </head>
 <body>
@@ -114,7 +115,7 @@ main{max-width:760px;margin:0 auto;padding:0 16px}
 #status:empty{display:none}
 </style>
 <header>
-  <div class="row"><h1 id="ttl">Heute</h1><span id="sync" class="xs warn"></span><span class="sp"></span><div class="dnav" id="dnav"><button aria-label="Vortag" data-act="dprev">‹</button><button class="sm" data-act="dtoday" id="dlabel">Heute</button><button aria-label="Folgetag" data-act="dnext">›</button></div></div>
+  <div class="row hrow"><h1 id="ttl">Heute</h1><span id="sync" class="xs warn"></span><span class="sp"></span><div class="dnav" id="dnav"><button aria-label="Vortag" data-act="dprev">‹</button><button class="sm" data-act="dtoday" id="dlabel">Heute</button><button aria-label="Folgetag" data-act="dnext">›</button></div></div>
 </header>
 <main>
 <div id="status">Lade Daten …</div>
@@ -501,7 +502,7 @@ async function syncFoods(manual){const tok=ghTok();if(!tok){if(manual)toast('Bit
     try{localStorage.setItem('fc-ghat',String(Date.now()))}catch(e){}if(manual)toast(changed?'Lebensmittel im Repository gespeichert':'Alles aktuell');const st=$('#ghst');if(st)st.textContent=ghInfo()}
   catch(e){noFoodSync=false;if(manual)toast('Abgleich fehlgeschlagen: '+e.message);console.log(e)}}
 function ghInfo(){try{const t=+localStorage.getItem('fc-ghat')||0;return t?'Zuletzt abgeglichen: '+new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}catch(e){return''}}
-const APPV='2026.12.11-21';
+const APPV='2026.12.11-22';
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV&&!document.getElementById('updbar')){const b=document.createElement('div');b.id='updbar';b.innerHTML='<span>Neue Version verfügbar</span><button class="sm pri">Jetzt laden</button>';b.querySelector('button').onclick=async()=>{try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(x=>x.update()))}catch(e){}location.reload()};document.body.appendChild(b)}}catch(e){}}
 const importSeed=b=>importFile(b);
 /* ---------- Berechnungen ---------- */
