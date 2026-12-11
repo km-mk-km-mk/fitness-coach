@@ -26,17 +26,40 @@ function joints(p){const t=p.t||0,su=p.su||0;const P=p.h;const S=ad(ad(P,V(180-t
 const ln=(a,b,w,c,o)=>`<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"${o!=null?` stroke-opacity="${o}"`:''}/>`;
 const pl=(pts,w,c,o)=>`<polyline points="${pts.map(P2).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${o!=null?` stroke-opacity="${o}"`:''}/>`;
 const INK='var(--ink)',MU='var(--mute)',AC='var(--acc)',CARD='var(--figbg,var(--card))';
-function body(J,ghost){const o=[];const near=INK,far=MU;
-  const leg=(P,K,F,T,c)=>{if(!K)return;if(c===near)o.push(pl([P,K,F],11.5,CARD),ln(F,T,7.5,CARD));o.push(pl([P,K,F],8.5,c),ln(F,T,4.5,c))};
-  const arm=(S,E,H,c)=>{if(!E)return;if(c===near)o.push(pl([S,E,H],9,CARD));o.push(pl([S,E,H],6,c))};
-  arm(J.S,J.E2,J.H2,far);leg(J.P,J.K2,J.F2,J.Tt2,far);
-  /* Rumpf */
-  const m=[(J.P[0]+J.S[0])/2,(J.P[1]+J.S[1])/2],dx=J.S[0]-J.P[0],dy=J.S[1]-J.P[1],ll=Math.hypot(dx,dy)||1;
-  const c=[m[0]-dy/ll*J.cv,m[1]+dx/ll*J.cv];
-  o.push(`<path d="M${P2(J.P)} Q${P2(c)} ${P2(J.S)}" fill="none" stroke="${near}" stroke-width="13" stroke-linecap="round"/>`);
-  o.push(`<circle cx="${f1(J.Hd[0])}" cy="${f1(J.Hd[1])}" r="${L.R}" fill="${near}"/>`);
-  leg(J.P,J.K,J.F,J.Tt,near);arm(J.S,J.E,J.H,near);
-  return `<g${ghost?' opacity=".22"':''}>${o.join('')}</g>`}
+const C_={skin:'var(--skin,#e0ad8c)',skin2:'var(--skin2,#c38a69)',shirt:'var(--shirt,#2f3640)',shirt2:'var(--shirt2,#4a525d)',shorts:'var(--shorts,#56606c)',shorts2:'var(--shorts2,#6d7782)',hair:'var(--hair,#3a2b24)',shoe:'var(--shoe,#1f2328)',sole:'var(--sole,#c9ced4)'};
+const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+function capsule(a,b,ra,rb,fill,ol){const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||.01,nx=-dy/l,ny=dx/l;const e=ol?1.4:0;ra+=e;rb+=e;const col=ol?CARD:fill;
+  const pts=[[a[0]+nx*ra,a[1]+ny*ra],[b[0]+nx*rb,b[1]+ny*rb],[b[0]-nx*rb,b[1]-ny*rb],[a[0]-nx*ra,a[1]-ny*ra]];
+  return`<path d="M${P2(pts[0])}L${P2(pts[1])}L${P2(pts[2])}L${P2(pts[3])}Z" fill="${col}"/><circle cx="${f1(a[0])}" cy="${f1(a[1])}" r="${f1(ra)}" fill="${col}"/><circle cx="${f1(b[0])}" cy="${f1(b[1])}" r="${f1(rb)}" fill="${col}"/>`}
+function calf(K,F,fr,col,ol){/* Unterschenkel mit Wadenwölbung nach hinten */const dx=F[0]-K[0],dy=F[1]-K[1],l=Math.hypot(dx,dy)||.01,ux=dx/l,uy=dy/l,nx=-uy*fr,ny=ux*fr;const e=ol?1.4:0;
+  const A=(t,w)=>[K[0]+dx*t+nx*w,K[1]+dy*t+ny*w];const pts=[A(0,4.1+e),A(.32,4.9+e),A(1,2.5+e),A(1,-2.5-e),A(.3,-3.6-e),A(0,-4.1-e)];
+  return`<path d="M${P2(pts[0])}Q${P2(A(.15,5.2+e))} ${P2(pts[1])}L${P2(pts[2])}L${P2(pts[3])}L${P2(pts[4])}Q${P2(A(.1,-4.2-e))} ${P2(pts[5])}Z" fill="${ol?CARD:col}"/><circle cx="${f1(K[0])}" cy="${f1(K[1])}" r="${f1(4.1+e)}" fill="${ol?CARD:col}"/>`}
+function limbSet(J,which,far){const o=[];const sk=far?C_.skin2:C_.skin,sh=far?C_.shirt2:C_.shirt,so=far?C_.shorts2:C_.shorts;
+  const S=J.S,P=J.P;const E=which?J.E2:J.E,H=which?J.H2:J.H,K=which?J.K2:J.K,F=which?J.F2:J.F,T=which?J.Tt2:J.Tt;
+  const leg=ol=>{if(!K)return'';const m=lerp(P,K,.55);let r='';
+    r+=capsule(P,m,6.6,5.6,so,ol)+capsule(m,K,5.3,4.1,sk,ol)+calf(K,F,J.face||1,sk,ol);
+    /* Schuh */const dx=T[0]-F[0],dy=T[1]-F[1],l=Math.hypot(dx,dy)||.01,ux=dx/l,uy=dy/l;const heel=[F[0]-ux*3,F[1]-uy*3+0.5],toe=[T[0]+ux*1.5,T[1]+uy*1.5];
+    r+=capsule(heel,toe,3.4,2.7,C_.shoe,ol);if(!ol)r+=ln([heel[0]-uy*2.7,heel[1]+ux*2.7],[toe[0]-uy*2.2,toe[1]+ux*2.2],1.5,C_.sole);return r};
+  const arm=ol=>{if(!E)return'';const m=lerp(S,E,.42);return capsule(S,m,4.6,4.2,sh,ol)+capsule(m,E,3.9,3.1,sk,ol)+capsule(E,H,3.1,2.4,sk,ol)+`<circle cx="${f1(H[0])}" cy="${f1(H[1])}" r="${ol?4.3:2.9}" fill="${ol?CARD:sk}"/>`};
+  return{leg:leg(true)+leg(false),arm:arm(true)+arm(false)}}
+function torsoPath(J,ol){const P=J.P,S=J.S,dx=S[0]-P[0],dy=S[1]-P[1],l=Math.hypot(dx,dy)||1,ux=dx/l,uy=dy/l,fx=-uy,fy=ux;const e=ol?1.4:0;
+  const cn=[-dy/l*J.cv,dx/l*J.cv];const A=(t,w,c=0)=>[P[0]+dx*t+fx*w+cn[0]*c,P[1]+dy*t+fy*w+cn[1]*c];
+  /* vorne: Bauch, Brust; hinten: Rücken */
+  const pts={hb:A(0,-7-e),wb:A(.4,-6-e,1),cb:A(.75,-6.6-e,.6),sb:A(.98,-5.6-e),sf:A(.98,5.2+e),cf:A(.78,7.6+e,.6),wf:A(.42,5.8+e,1),hf:A(0,6.6+e)};
+  return`M${P2(pts.hb)}Q${P2(A(.2,-7.4-e,.6))} ${P2(pts.wb)}Q${P2(A(.6,-6.4-e,1))} ${P2(pts.cb)}Q${P2(A(.92,-6.6-e,.3))} ${P2(pts.sb)}Q${P2(A(1.08,0))} ${P2(pts.sf)}Q${P2(A(.9,8-e*0+e,.3))} ${P2(pts.cf)}Q${P2(A(.6,6.6+e,1))} ${P2(pts.wf)}Q${P2(A(.2,6+e,.6))} ${P2(pts.hf)}Q${P2(A(-.08,0))} ${P2(pts.hb)}Z`}
+function headH(J,ol){const S=J.S,Hd=J.Hd;const e=ol?1.4:0;const dx=Hd[0]-S[0],dy=Hd[1]-S[1],l=Math.hypot(dx,dy)||1,ux=dx/l,uy=dy/l,fx=-uy,fy=ux;
+  if(ol)return capsule(S,lerp(S,Hd,.55),3.6,3.4,C_.skin,true)+`<circle cx="${f1(Hd[0])}" cy="${f1(Hd[1])}" r="${L.R+e}" fill="${CARD}"/>`;
+  const nose=[Hd[0]+fx*7.6+ux*.5,Hd[1]+fy*7.6+uy*.5];
+  return capsule(S,lerp(S,Hd,.55),3.6,3.4,C_.skin,false)+`<ellipse cx="${f1(Hd[0]+fx*.4)}" cy="${f1(Hd[1]+fy*.4)}" rx="${L.R}" ry="${L.R+.6}" transform="rotate(${f1(Math.atan2(dy,dx)*180/Math.PI+90)} ${P2(Hd)})" fill="${C_.skin}"/><circle cx="${f1(nose[0])}" cy="${f1(nose[1])}" r="1.5" fill="${C_.skin}"/>`+
+    `<path d="M${P2([Hd[0]-fx*7.4+ux*1,Hd[1]-fy*7.4+uy*1])}A7.6 7.6 0 0 1 ${P2([Hd[0]+fx*5.6+ux*4.6,Hd[1]+fy*5.6+uy*4.6])}Q${P2([Hd[0]+ux*2.2,Hd[1]+uy*2.2])} ${P2([Hd[0]-fx*5.6-ux*2,Hd[1]-fy*5.6-uy*2])}Z" fill="${C_.hair}"/>`+
+    `<circle cx="${f1(Hd[0]-fx*1.2)}" cy="${f1(Hd[1]-fy*1.2)}" r="1.7" fill="${C_.skin2}"/>`}
+function body(J,ghost){const o=[];const far=limbSet(J,1,true),near=limbSet(J,0,false);
+  o.push(far.arm,far.leg);
+  o.push(`<path d="${torsoPath(J,true)}" fill="${CARD}"/>`,headH(J,true));
+  o.push(headH(J,false),`<path d="${torsoPath(J,false)}" fill="${C_.shirt}"/>`);
+  /* Hosenbund */{const P=J.P,S=J.S,dx=S[0]-P[0],dy=S[1]-P[1],l=Math.hypot(dx,dy)||1,fx=-dy/l,fy=dx/l;o.push(capsule([P[0]-fx*4.5,P[1]-fy*4.5],[P[0]+fx*4.5,P[1]+fy*4.5],3.6,3.6,C_.shorts,false))}
+  o.push(near.leg,near.arm);
+  return `<g${ghost?' opacity=".2"':''}>${o.join('')}</g>`}
 /* Frontansicht */
 function fjoints(p){const cx=p.cx||100,hy=p.hy,sw=10.5,hw=6.5,th=p.th||31;const sy=hy-th;const tilt=p.ht||0;
   const J={front:1,cx,hy,sy,Hd:[cx+Math.sin(rad(tilt))*12,sy-12+Math.abs(Math.sin(rad(tilt)))*2]};
@@ -47,13 +70,17 @@ function fjoints(p){const cx=p.cx||100,hy=p.hy,sw=10.5,hw=6.5,th=p.th||31;const 
   if(p.sit){const k=p.k||[cx+12,hy+2],kl=p.kl||[2*cx-k[0],k[1]],fr=p.f||[k[0]+1,G-4],fl=p.fl||[2*cx-fr[0],fr[1]];J.Kr=k;J.Kl=kl;J.Fr=fr;J.Fl=fl}
   else{const fr=p.f||[cx+9,G-4];const rr=limb(Hr,{p:fr,b:p.kb??-1},L.TH,L.SH,-1),rl=limb(Hl,{p:p.fl||[2*cx-fr[0],fr[1]],b:-(p.kb??-1)},L.TH,L.SH,1);J.Kr=rr[0];J.Fr=rr[1];J.Kl=rl[0];J.Fl=rl[1]}
   return J}
-function fbody(J,ghost){const o=[],c=INK;
-  const leg=(H,K,F,s)=>{o.push(pl([H,K,F],8.5,c),ln(F,[F[0]+s*5,F[1]+1],4.5,c))};
-  leg(J.Pr,J.Kr,J.Fr,1);leg(J.Pl,J.Kl,J.Fl,-1);
-  o.push(`<path d="M${P2([J.cx-6.5,J.hy])} L${P2([J.cx-10.5,J.sy+3])} L${P2([J.cx+10.5,J.sy+3])} L${P2([J.cx+6.5,J.hy])} Z" fill="${c}" stroke="${c}" stroke-width="7" stroke-linejoin="round"/>`);
-  o.push(`<circle cx="${f1(J.Hd[0])}" cy="${f1(J.Hd[1])}" r="${L.R}" fill="${c}"/>`);
-  if(J.Er)o.push(pl([J.Sr,J.Er,J.Hr],9,CARD),pl([J.Sr,J.Er,J.Hr],6,c));if(J.El)o.push(pl([J.Sl,J.El,J.Hl],9,CARD),pl([J.Sl,J.El,J.Hl],6,c));
-  return `<g${ghost?' opacity=".22"':''}>${o.join('')}</g>`}
+function fbody(J,ghost){const o=[];const sk=C_.skin;
+  const leg=(H,K,F,s,ol)=>{const m=lerp(H,K,.55);let r=capsule(H,m,7,5.8,C_.shorts,ol)+capsule(m,K,5.6,4.4,sk,ol)+capsule(K,F,4.4,2.7,sk,ol);r+=capsule([F[0]-s*1,F[1]+1],[F[0]+s*5.5,F[1]+2],3.2,2.8,C_.shoe,ol);return r};
+  const arm=(S,E,H,ol)=>{if(!E)return'';const m=lerp(S,E,.42);return capsule(S,m,4.8,4.3,C_.shirt,ol)+capsule(m,E,4,3.2,sk,ol)+capsule(E,H,3.2,2.5,sk,ol)+`<circle cx="${f1(H[0])}" cy="${f1(H[1])}" r="${ol?4.4:3}" fill="${ol?CARD:sk}"/>`};
+  for(const ol of[true,false]){o.push(leg(J.Pr,J.Kr,J.Fr,1,ol),leg(J.Pl,J.Kl,J.Fl,-1,ol))}
+  const cx=J.cx,hy=J.hy,sy=J.sy;
+  o.push(`<path d="M${P2([cx-9,hy+3])}L${P2([cx-8.5,hy-4])}L${P2([cx+8.5,hy-4])}L${P2([cx+9,hy+3])}Z" fill="${C_.shorts}"/>`);
+  o.push(capsule([cx,sy-2],[cx,sy-8],3.8,3.6,sk,true),capsule([cx,sy-2],[cx,sy-8],3.8,3.6,sk,false));
+  o.push(`<circle cx="${f1(J.Hd[0])}" cy="${f1(J.Hd[1])}" r="${L.R+1.4}" fill="${CARD}"/><ellipse cx="${f1(J.Hd[0])}" cy="${f1(J.Hd[1])}" rx="${L.R}" ry="${L.R+.8}" fill="${sk}"/><path d="M${P2([J.Hd[0]-7.4,J.Hd[1]-1])}A7.6 7.8 0 0 1 ${P2([J.Hd[0]+7.4,J.Hd[1]-1])}Q${P2([J.Hd[0],J.Hd[1]-4])} ${P2([J.Hd[0]-7.4,J.Hd[1]-1])}Z" fill="${C_.hair}"/>`);
+  o.push(`<path d="M${P2([cx-8,hy-3])}Q${P2([cx-9.5,(hy+sy)/2])} ${P2([cx-12.5,sy+2])}Q${P2([cx,sy-3])} ${P2([cx+12.5,sy+2])}Q${P2([cx+9.5,(hy+sy)/2])} ${P2([cx+8,hy-3])}Z" fill="${CARD}" stroke="${CARD}" stroke-width="2.8"/><path d="M${P2([cx-8,hy-3])}Q${P2([cx-9.5,(hy+sy)/2])} ${P2([cx-12.5,sy+2])}Q${P2([cx,sy-3])} ${P2([cx+12.5,sy+2])}Q${P2([cx+9.5,(hy+sy)/2])} ${P2([cx+8,hy-3])}Z" fill="${C_.shirt}"/>`);
+  for(const ol of[true,false]){o.push(arm(J.Sr,J.Er,J.Hr,ol),arm(J.Sl,J.El,J.Hl,ol))}
+  return `<g${ghost?' opacity=".2"':''}>${o.join('')}</g>`}
 /* Gerät */
 const EQ='var(--mute)';
 const D={
@@ -182,7 +209,7 @@ function pullup(o){const a={h:[96,98],t:2,A:{p:[100,12]},G:{u:-10,f:-40}},b={h:[
   return{st:J=>D.fr([[60,G],[60,10],[140,10],[140,G]])+D.bar([100,10]),a,b,mv:J=>o.assist?D.pad([J.K[0]+2,J.K[1]+5],18,6,0,AC)+D.fr([[J.K[0]+2,J.K[1]+8],[J.K[0]+2,G-2]]):'',arr:o.leg?'F':'P'}}
 function dips(){const a={h:[96,84],t:8,A:{p:[100,64],b:-1},G:{u:-20,f:-60}},b={h:[96,63],t:3,A:{p:[100,64]},G:{u:-20,f:-60}};
   return{st:J=>D.fr([[100,66],[132,66]])+D.fr([[128,66],[128,G]]),a,b,mv:J=>'',arr:'P'}}
-function pushup(){const F=[38,G-4],Hn=[110,G-3];const a={h:[76,110],t:96,G:{p:F},A:{p:Hn,b:-1}},b={h:[76,98],t:78,G:{p:F},A:{p:Hn}};return{st:J=>D.mat(30,130),a,b,mv:J=>'',arr:'P'}}
+function pushup(){const F=[26,G-4],Hn=[110,G-3];const a={h:[76,110],t:96,G:{p:F},A:{p:Hn,b:-1}},b={h:[76,98],t:78,G:{p:F},A:{p:Hn}};return{st:J=>D.mat(30,130),a,b,mv:J=>'',arr:'P'}}
 function dbRow(){const a={h:[74,74],t:88,hd:-8,G:{p:[78,G-4]},G2:{u:90,f:0},A:{p:[100,110]},A2:{p:[104,92]}},b={...a,A:{p:[84,86],b:1}};
   a.G2={p:[100,96]};b.G2={p:[100,96]};
   return{st:J=>D.bench(78,124,98),a,b,mv:J=>D.db(J.H)}}
