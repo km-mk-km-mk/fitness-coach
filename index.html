@@ -374,14 +374,15 @@ function onboard(){const st=$('#status');
   $('#tplgo').onclick=async()=>{const ids=[...st.querySelectorAll('#tpls input:checked')].map(i=>i.value);await put('profile/me',S.profile);await tplPlans(ids);S.isNew=false;st.textContent='';tab='coach';render();toast('Bitte Profil, Ziel und API-Schlüssel eintragen')};
   $('#seedgo').onclick=()=>importFile($('#seedgo'))}
 const hasSeed=()=>S.sessions.some(x=>x.src==='nutrilize');
-function importFile(btn){const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';inp.onchange=async()=>{const f=inp.files[0];if(!f)return;btn&&btn.classList.add('busy');
+function pickAny(cb){const inp=document.createElement('input');inp.type='file';inp.style.cssText='position:fixed;left:-9999px;opacity:0';document.body.appendChild(inp);let done=false;const go=async()=>{if(done)return;const f=inp.files&&inp.files[0];if(!f)return;done=true;try{await cb(f)}finally{inp.remove()}};inp.addEventListener('change',go);inp.addEventListener('input',go);inp.click()}
+function importFile(btn){pickAny(async f=>{btn&&btn.classList.add('busy');
   try{const j=JSON.parse(await f.text());let docs=j.docs;
     if(!docs&&j.backup)docs=Object.entries(j.backup).map(([path,data])=>({path,data}));
     if(!Array.isArray(docs))throw new Error('Unbekanntes Dateiformat');
     for(const d of docs){if(d.path==='state/active')continue;if(d.path==='profile/me'&&S.profile&&!S.isNew){const pr={...d.data,...S.profile,targets:d.data.targets||S.profile.targets};applyLocal(d.path,pr);await KV.set(d.path,pr);continue}
       if(d.path.startsWith('foods/')&&S.foods[d.path.slice(6)])continue;applyLocal(d.path,d.data);await KV.set(d.path,d.data)}
     if(!Object.keys(S.plans).length)await tplPlans(TPL.map(t=>t.id));if(j.docs&&!hasDemo()&&!Object.keys(S.wmon).length)await makeDemo();
-    S.isNew=false;$('#status').textContent='';await load();toast(docs.length+' Einträge importiert')}catch(e){console.log(e);toast('Import fehlgeschlagen: '+e.message)}btn&&btn.classList.remove('busy')};inp.click()}
+    S.isNew=false;$('#status').textContent='';await load();toast(docs.length+' Einträge importiert')}catch(e){console.log(e);toast('Import fehlgeschlagen: '+e.message)}btn&&btn.classList.remove('busy')})}
 async function backupFile(){const all=await KV.all();delete all['state/active'];const blob=new Blob([JSON.stringify({app:'fitnesscoach',v:1,created:new Date().toISOString(),backup:all})],{type:'application/json'});
   const name='Fitness-Coach-Sicherung-'+today()+'.json';const file=new File([blob],name,{type:'application/json'});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return}}catch(e){if(e&&e.name==='AbortError')return}
@@ -1014,7 +1015,7 @@ async function targetsAsk(){sheet('Ziele berechnen','<div id="tgo" class="md car
     el.querySelector('#tgo').innerHTML=md(r.text||'');const x=r.targets||{};el.querySelector('#tgt').innerHTML=`<div class="card"><b>${n0(x.kcal)} kcal</b> · ${n0(x.p)} g EW · ${n0(carbsOf(x))} g KH · ${n0(x.f)} g F</div><button class="pri" id="tok">Übernehmen</button>`;
     el.querySelector('#tok').onclick=async()=>{await setTargets(x);toast('Ziele übernommen');closeSheet()}
   }catch(e){el.querySelector('#tgo').innerHTML='<p class="bad">'+esc(coachErr(e))+'</p>'}})}
-async function importXML(){const inp=document.createElement('input');inp.type='file';inp.accept='.xml,text/xml,application/xml';inp.onchange=async()=>{const f=inp.files[0];if(!f)return;const pr=$('#hprog');
+async function importXML(){pickAny(async f=>{const pr=$('#hprog');
   const W={},N={};let read=0,buf='';const re=/<Record type="HKQuantityTypeIdentifier(BodyMass|BodyFatPercentage|DietaryEnergyConsumed|DietaryProtein|DietaryCarbohydrates|DietaryFatTotal)"[^>]*>/g;
   const take=s=>{let m;re.lastIndex=0;while((m=re.exec(s))){const r=m[0],ty=m[1],v=parseFloat((r.match(/ value="([^"]+)"/)||[])[1]),u=(r.match(/ unit="([^"]+)"/)||[])[1],d=((r.match(/ startDate="([^"]+)"/)||[])[1]||'').slice(0,10);if(!d||!isFinite(v))continue;
     if(ty==='BodyMass'){W[d]=W[d]||{};W[d].kg=u==='lb'?v*.4536:v}else if(ty==='BodyFatPercentage'){W[d]=W[d]||{};W[d].bf=v<1?v*100:v}else{N[d]=N[d]||{kcal:0,p:0,c:0,f:0};const k={DietaryEnergyConsumed:'kcal',DietaryProtein:'p',DietaryCarbohydrates:'c',DietaryFatTotal:'f'}[ty];N[d][k]+=ty==='DietaryEnergyConsumed'&&u==='kJ'?v/4.184:v}}};
@@ -1024,7 +1025,7 @@ async function importXML(){const inp=document.createElement('input');inp.type='f
     const nm={};for(const[d,v]of Object.entries(N))(nm[d.slice(0,7)]=nm[d.slice(0,7)]||{})[d]={kcal:Math.round(v.kcal),p:Math.round(v.p),c:Math.round(v.c),f:Math.round(v.f)};
     for(const[m,d]of Object.entries(nm)){const doc={id:m,d};S.hmon[m]=doc;await put('hmon/'+m,doc)}
     pr.textContent=`Fertig: ${Object.keys(W).length} Tage Gewicht, ${Object.keys(N).length} Tage Ernährung übernommen.`;
-  }catch(e){pr.textContent='Import fehlgeschlagen: '+e.message}};inp.click()}
+  }catch(e){pr.textContent='Import fehlgeschlagen: '+e.message}})}
 async function wpaste(){const L=$('#wpaste').value.split(/\n/);const ch={};let n=0;
   for(const l of L){const p=l.split(/[;\t]/).map(x=>x.trim());if(p.length<2)continue;let d=p[0];const m=d.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/);if(m)d=m[3]+'-'+z2(m[2])+'-'+z2(m[1]);d=d.slice(0,10);const k=num(p[1]);if(!/^\d{4}-\d\d-\d\d$/.test(d)||!k)continue;
     (ch[d.slice(0,7)]=ch[d.slice(0,7)]||{})[d]={kg:k,bf:num(p[2])||null};n++}
