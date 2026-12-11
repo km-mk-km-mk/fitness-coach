@@ -101,6 +101,9 @@ header{background:color-mix(in srgb,var(--bg) 70%,transparent)!important;-webkit
 .qrow{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
 #dlg{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:20px}#dlg .dbox{background:var(--bg);border-radius:20px;padding:18px;max-width:380px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.3)}#dlg h3{margin:0 0 8px}#dlg .dbtn{display:flex;gap:8px;margin-top:14px}#dlg .dbtn button{flex:1}
 .memn{font-size:12px;color:var(--mute);margin-top:6px}.mem>div{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:14px}.mem>div:first-child{border-top:0}
+.lastov{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;gap:2px;background:color-mix(in srgb,var(--card) 88%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-radius:12px;padding:6px 10px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;box-shadow:0 1px 4px rgba(0,0,0,.1)}.lastov small{font-size:11px;color:var(--mute);font-weight:500}
+.sets input.sug{color:var(--ink);font-weight:600}.wpick td{padding:0 2px 6px!important}.wchips{display:flex;gap:6px;align-items:center;overflow-x:auto}.wchips button{min-height:36px;padding:0 12px;font-size:15px;border-radius:10px;flex:none}.wchips button.on{background:var(--acc);color:var(--accink)}
+.full #sheethead{top:calc(-28px - env(safe-area-inset-top));margin-top:calc(-28px - env(safe-area-inset-top));padding-top:calc(34px + env(safe-area-inset-top));background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
 </style>
 </head>
 <body>
@@ -503,7 +506,7 @@ async function syncFoods(manual){const tok=ghTok();if(!tok){if(manual)toast('Bit
     try{localStorage.setItem('fc-ghat',String(Date.now()))}catch(e){}if(manual)toast(changed?'Lebensmittel im Repository gespeichert':'Alles aktuell');const st=$('#ghst');if(st)st.textContent=ghInfo()}
   catch(e){noFoodSync=false;if(manual)toast('Abgleich fehlgeschlagen: '+e.message);console.log(e)}}
 function ghInfo(){try{const t=+localStorage.getItem('fc-ghat')||0;return t?'Zuletzt abgeglichen: '+new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}catch(e){return''}}
-const APPV='2026.12.11-24';
+const APPV='2026.12.11-25';
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV&&!document.getElementById('updbar')){const b=document.createElement('div');b.id='updbar';b.innerHTML='<span>Neue Version verfügbar</span><button class="sm pri">Jetzt laden</button>';b.querySelector('button').onclick=async()=>{try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(x=>x.update()))}catch(e){}location.reload()};document.body.appendChild(b)}}catch(e){}}
 function dlg(title,html,btns){const d=document.createElement('div');d.id='dlg';d.innerHTML=`<div class="dbox"><h3>${esc(title)}</h3><div class="sm">${html}</div><div class="dbtn">${btns.map((b,i)=>`<button class="${b.cls||''}" data-di="${i}">${esc(b.l)}</button>`).join('')}</div></div>`;
   document.body.appendChild(d);const close=()=>d.remove();d.addEventListener('click',e=>{if(e.target===d)close()});d.querySelectorAll('[data-di]').forEach(x=>x.onclick=()=>{close();const f=btns[+x.dataset.di].f;f&&f()});return close}
@@ -517,16 +520,19 @@ function best(sets){return Math.max(...sets.map(x=>e1(x.w,x.r)))}
 function stagn(exId){const h=histR(exId).slice(0,6);if(h.length<5)return false;const a=Math.max(...h.slice(0,3).map(x=>best(x.sets))),b=Math.max(...h.slice(3,6).map(x=>best(x.sets)));return a<=b*1.01}
 const step=w=>w<20?1.25:w<70?2.5:5;
 const rnd=w=>Math.round(w/1.25)*1.25;
+/* Vorschlag: Doppelprogression mit Gefühl (RIR). Last steigt, wenn das obere Ende mit Reserve erreicht wurde (ACSM: +2–10 %, wenn 1–2 Wdh. über dem Ziel möglich sind). Deutlich über dem Bereich: neues Gewicht über e1RM (Epley), Ziel unteres Ende +1 bei ~2 RIR. */
 function suggest(ex){
   const h=hist(ex.id);if(!h.length)return{sets:Array.from({length:ex.sets},()=>({w:'',r:'',rir:''})),txt:'Noch keine Historie. Wählen Sie ein Gewicht, mit dem '+ex.lo+'–'+ex.hi+' Wdh. sauber gelingen und noch 1–2 Wdh. im Tank sind.',lines:[]};
-  const last=h[0],gap=dDiff(last.date,today());const out=[],lines=[];const T=isTimed(ex);
-  for(let i=0;i<ex.sets;i++){const l=last.sets[Math.min(i,last.sets.length-1)];let w=l.w,r=l.r,why='';
-    if(gap>28){w=T?l.w:rnd(l.w*.85);r=T?l.r:ex.lo;why='Wiedereinstieg'}
+  const last=h[0],gap=dDiff(last.date,today());const out=[],lines=[];const T=isTimed(ex),lo=ex.lo,hi=ex.hi;
+  const down=w=>Math.floor(w/1.25)*1.25;
+  for(let i=0;i<ex.sets;i++){const l=last.sets[Math.min(i,last.sets.length-1)];let w=l.w,r=l.r,why='';const R=l.rir===''||l.rir==null?null:+l.rir;
+    if(gap>28){w=T?l.w:rnd(l.w*.85);r=T?l.r:lo;why='Wiedereinstieg'}
     else if(T){r=l.r+5;why='+5 Sek.'}
-    else if(l.r>=ex.hi){w=rnd(l.w+step(l.w));r=ex.lo;why='+'+kg(rnd(l.w+step(l.w))-l.w)+' kg'}
-    else if(l.r<ex.lo&&l.rir!==''&&l.rir!=null&&+l.rir<=0){r=ex.lo;why='Ziel '+ex.lo+' Wdh.'}
-    else{r=Math.min(ex.hi,l.r+1);why='+1 Wdh.'}
-    out.push({w,r,rir:''});lines.push({k:i+1,w,r,lw:l.w,lr:l.r,why})}
+    else if(l.r>=hi+2){const e1=l.w*(1+(l.r+(R??1))/30);const tr=Math.min(hi,lo+1);w=Math.max(l.w+step(l.w),down(e1/(1+(tr+2)/30)));r=tr;why='weit über Bereich'}
+    else if(l.r>=hi){if(R!==null&&R<0.5&&l.r===hi){r=hi;why='am Limit, festigen'}else{w=rnd(l.w+step(l.w));r=lo;why='+'+kg(rnd(l.w+step(l.w))-l.w)+' kg'}}
+    else if(l.r>=lo){if(R!==null&&R>=2.5){r=l.r+2;why='war leicht, +2 Wdh.';if(r>hi){w=rnd(l.w+step(l.w));r=lo;why='war leicht, +'+kg(w-l.w)+' kg'}}else if(R!==null&&R<0.5){r=l.r;why='am Limit, gleich halten'}else{r=Math.min(hi,l.r+1);why='+1 Wdh.'}}
+    else{if(R!==null&&R<0.5){w=rnd(l.w*.92);r=lo;why='zu schwer, −8 %'}else{r=lo;why='Ziel '+lo+' Wdh.'}}
+    out.push({w,r,rir:''});lines.push({k:i+1,w,r,lw:l.w,lr:l.r,lrir:R,why})}
   const txt=gap>28?`Letzte Ausführung vor ${gap} Tagen: Wiedereinstieg mit etwa 85 % des letzten Gewichts.`:'';
   return{sets:out,txt,lines,last,gap};
 }
@@ -983,15 +989,19 @@ function openEx(i,tabSel){const a=S.active,e=a&&a.ex[i];if(!e)return;let xt=tabS
   const sg=()=>suggest({...e,sets:e.sets.length});
   const ph=k=>{const s=sg().sets;return s[Math.min(k,s.length-1)]||{w:'',r:''}};
   const lastRirV=k=>{const h=hist(e.id)[0];const x=h&&h.sets[Math.min(k,h.sets.length-1)];return x&&x.rir!==''&&x.rir!=null?+x.rir:''};
-  const body=()=>{const s0=sg();const T=isTimed(e);return`<div class="exhead">${exPic(e.id,'exfig sm')}<div class="exbar ov">${stagn(e.id)?'<span class="pill warn">Stagnation</span>':''}${e.reset?'<span class="pill acc">Technik-Reset</span>':''}<span class="sp"></span><button class="ib${e.reset?' on':''}" id="xrs" aria-label="Technik-Reset">${IC.reset}</button><button class="ib" id="xsw" aria-label="Übung tauschen">${IC.swap}</button><button class="ib" id="xin" aria-label="Anleitung">${IC.info}</button></div></div>
-   <div class="sugg">${s0.txt?`<div>${esc(s0.txt)}</div>`:''}${s0.lines.length?s0.lines.map(l=>`<div class="sl"><b>Satz ${l.k}</b><span>${T?esc(l.r)+' Sek.':esc(kg(l.w))+' kg × '+esc(l.r)}</span><small>zuletzt ${T?esc(l.lr)+' s':esc(kg(l.lw))+'×'+esc(l.lr)} · ${esc(l.why)}</small></div>`).join(''):(s0.txt?'':'<div>'+esc(suggest(e).txt)+'</div>')}</div>
-   <table class="sets"><colgroup><col style="width:20px"><col style="width:24%"><col><col style="width:62px"><col style="width:46px"></colgroup><thead><tr><th></th><th>${T?'kg (opt.)':'kg'}</th><th>${T?'Sek.':'Wdh.'}</th><th>Gefühl</th><th></th></tr></thead><tbody>${e.sets.map((s,k)=>{const p=ph(k);return`<tr class="${s.done?'dn':''}" data-row="${k}"><td><b>${k+1}</b></td><td><input data-k="${k}" data-f="w" inputmode="decimal" value="${s.w===''?'':esc(kg(s.w))}" placeholder="${p.w===''?'kg':esc(kg(p.w))}"></td><td>${stpH(k,'r',s.r,p.r===''?'':p.r,p.r===''?e.lo+'–'+e.hi:'')}</td><td>${faceH(k,s.rir,lastRirV(k))}</td><td><button class="chk${s.done?' on':''}" data-chk="${k}" aria-label="Satz ${k+1} erledigt">✓</button></td></tr>`}).join('')}</tbody></table>
-   <div class="chips" id="chips"></div>
+  const body=()=>{const s0=sg();const T=isTimed(e);const hl=hist(e.id)[0];return`<div class="exhead">${exPic(e.id,'exfig sm')}${hl?`<div class="lastov"><small>Zuletzt · ${(()=>{const k=dDiff(hl.date,today());return k===0?'heute':k===1?'gestern':'vor '+k+' Tagen'})()}</small>${hl.sets.map(x=>`<span>${T?esc(x.r)+' s':esc(kg(x.w))+'×'+esc(x.r)}${x.rir!==''&&x.rir!=null?' '+rirFace(x.rir)[1]:''}</span>`).join('')}</div>`:''}<div class="exbar ov">${stagn(e.id)?'<span class="pill warn">Stagnation</span>':''}${e.reset?'<span class="pill acc">Technik-Reset</span>':''}<span class="sp"></span><button class="ib${e.reset?' on':''}" id="xrs" aria-label="Technik-Reset">${IC.reset}</button><button class="ib" id="xsw" aria-label="Übung tauschen">${IC.swap}</button><button class="ib" id="xin" aria-label="Anleitung">${IC.info}</button></div></div>
+   ${s0.txt?`<div class="sugg">${esc(s0.txt)}</div>`:''}
+   <table class="sets"><colgroup><col style="width:20px"><col style="width:24%"><col><col style="width:62px"><col style="width:46px"></colgroup><thead><tr><th></th><th>${T?'kg (opt.)':'kg'}</th><th>${T?'Sek.':'Wdh.'}</th><th>Gefühl</th><th></th></tr></thead><tbody>${e.sets.map((s,k)=>{const p=ph(k);return`<tr class="${s.done?'dn':''}" data-row="${k}"><td><b>${k+1}</b></td><td><input data-k="${k}" data-f="w" inputmode="decimal" class="${s.w===''&&p.w!==''?'sug':''}" value="${s.w!==''?esc(kg(s.w)):p.w!==''?esc(kg(p.w)):''}" placeholder="kg" title="${esc((s0.lines[k]||{}).why||'')}"></td><td>${stpH(k,'r',s.r,p.r===''?'':p.r,p.r===''?e.lo+'–'+e.hi:'')}</td><td>${faceH(k,s.rir,lastRirV(k))}</td><td><button class="chk${s.done?' on':''}" data-chk="${k}" aria-label="Satz ${k+1} erledigt">✓</button></td></tr>`}).join('')}</tbody></table>
    <div class="row" style="margin:6px 0 10px;flex-wrap:nowrap"><button class="ghost sm" id="adds">+ Satz</button><button class="ghost sm" id="rms" aria-label="Satz entfernen" style="color:var(--mute)">− Satz</button><span class="sp"></span><button class="tbtn${a.restEnd>Date.now()?' on':''}" id="tbtn" aria-label="Pausentimer">⏳ <span data-rest>${restTxt(e)}</span></button></div>
    <button class="pri" id="exfin" style="width:100%">Übung abschließen</button>
    <div class="seg" style="margin:16px 0 10px">${[['hist','Historie'],['stat','Entwicklung'],['notes','Notizen'],['guide','Anleitung'],['tech','Technik-Check']].map(([k,l])=>`<button class="sm" data-xt="${k}" aria-pressed="${xt===k}">${l}</button>`).join('')}</div><div id="xtab"></div>`};
   sheet(e.name,body,el=>{
-   const chips=()=>{const k=e.sets.findIndex(s=>!s.done);const c=el.querySelector('#chips');if(k<0){c.innerHTML='';return}const s=e.sets[k];const b=num(s.w)||num(ph(k).w);if(!b){c.innerHTML='';return}const st=step(b);
+   const chips=()=>{};
+   el.querySelectorAll('input[data-f="w"]').forEach(inp=>{inp.addEventListener('focus',()=>{const k=+inp.dataset.k;el.querySelectorAll('.wpick').forEach(x=>x.remove());const b=num(inp.value)||num(ph(k).w);if(!b)return;const st=step(b);
+     inp.closest('tr').insertAdjacentHTML('afterend',`<tr class="wpick"><td colspan="5"><div class="wchips">${[b-2*st,b-st,b,b+st,b+2*st].filter(v=>v>0).map(v=>`<button data-wv="${v}" class="${v===b?'on':''}">${esc(kg(v))}</button>`).join('')}<span class="xs mute">kg</span></div></td></tr>`);
+     el.querySelectorAll('.wpick [data-wv]').forEach(x=>x.addEventListener('pointerdown',ev=>{ev.preventDefault();e.sets[k].w=+x.dataset.wv;inp.value=kg(e.sets[k].w);inp.classList.remove('sug');saveActive();el.querySelectorAll('.wpick').forEach(y=>y.remove());inp.blur()}))});
+     inp.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==inp)el.querySelectorAll('.wpick').forEach(x=>x.remove())},150));inp.addEventListener('input',()=>inp.classList.remove('sug'))});
+   const chipsOld=()=>{const k=e.sets.findIndex(s=>!s.done);const c=el.querySelector('#chips');if(!c||k<0){return}const s=e.sets[k];const b=num(s.w)||num(ph(k).w);if(!b){c.innerHTML='';return}const st=step(b);
      c.innerHTML=`<span class="xs mute">Satz ${k+1}:</span>`+[b-st,b,b+st].filter(v=>v>0).map(v=>`<button class="sm${v===num(s.w)?' on':''}" data-cv="${v}">${esc(kg(v))} kg</button>`).join('');
      c.querySelectorAll('[data-cv]').forEach(x=>x.onclick=()=>{s.w=+x.dataset.cv;el.querySelector(`[data-k="${k}"][data-f="w"]`).value=kg(s.w);saveActive();chips()})};
    el.querySelectorAll('.stp button').forEach(b=>b.onclick=()=>{const w=b.closest('.stp'),k=+w.dataset.k,f=w.dataset.f,s=e.sets[k],d=+b.dataset.d;const stp=f==='rir'?.5:(isTimed(e)?5:1);
