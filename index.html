@@ -1057,7 +1057,7 @@ function pdate(t){t=String(t||'').trim();let m=t.match(/(\d{4})-(\d{1,2})-(\d{1,
   m=t.match(/(\d{1,2})\.?\s+([A-Za-zÄÖÜäöü]{3})[a-zäöü.]*\s+(\d{4})/);if(m&&MO[m[2].toLowerCase()])return m[3]+'-'+z2(MO[m[2].toLowerCase()])+'-'+z2(m[1]);
   return null}
 async function wpaste(){const L=$('#wpaste').value.split(/\n/);const ch={};let n=0,bad=0;
-  for(const l of L){if(!l.trim())continue;const p=l.split(/[;\t|]/).map(x=>x.trim());let d=null,k=null,bf=null;
+  for(const l of L){if(!l.trim())continue;const p=l.split(/[;\t|]/).map(x=>x.trim()).filter(x=>x!=='');let d=null,k=null,bf=null;
     if(p.length>=2){d=pdate(p[0]);k=num(p[1]);bf=p[2]?num(p[2]):null}
     if(!d||!k){bad++;continue}if(k<25||k>300){bad++;continue}
     (ch[d.slice(0,7)]=ch[d.slice(0,7)]||{})[d]={kg:Math.round(k*10)/10,bf:bf||null};n++}
