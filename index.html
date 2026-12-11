@@ -108,6 +108,7 @@ header{background:color-mix(in srgb,var(--bg) 70%,transparent)!important;-webkit
 .wlist .wrow.more{display:none}.wlist.all .wrow.more{display:block}
 #qres{min-height:60vh}
 .moreplans{margin:4px 0}.moreplans summary{list-style:none;display:flex;align-items:center;padding:10px 4px;color:var(--mute);font-weight:600;cursor:pointer}.moreplans summary::-webkit-details-marker{display:none}.moreplans .chev{transition:transform .2s}.moreplans[open] .chev{transform:rotate(90deg)}
+.kp3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 6px}.kp3>div{background:var(--card2);border-radius:14px;padding:10px 10px 8px;min-width:0}.kp3 b{display:block;font-size:22px;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}.kp3 b small{font-size:12px;font-weight:600;color:var(--mute)}.kp3 span{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
 </style>
 </head>
 <body>
@@ -510,7 +511,7 @@ async function syncFoods(manual){const tok=ghTok();if(!tok){if(manual)toast('Bit
     try{localStorage.setItem('fc-ghat',String(Date.now()))}catch(e){}if(manual)toast(changed?'Lebensmittel im Repository gespeichert':'Alles aktuell');const st=$('#ghst');if(st)st.textContent=ghInfo()}
   catch(e){noFoodSync=false;if(manual)toast('Abgleich fehlgeschlagen: '+e.message);console.log(e)}}
 function ghInfo(){try{const t=+localStorage.getItem('fc-ghat')||0;return t?'Zuletzt abgeglichen: '+new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}catch(e){return''}}
-const APPV='2026.12.11-27';
+const APPV='2026.12.11-28';
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV&&!document.getElementById('updbar')){const b=document.createElement('div');b.id='updbar';b.innerHTML='<span>Neue Version verfügbar</span><button class="sm pri">Jetzt laden</button>';b.querySelector('button').onclick=async()=>{try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(x=>x.update()))}catch(e){}location.reload()};document.body.appendChild(b)}}catch(e){}}
 function dlg(title,html,btns){const d=document.createElement('div');d.id='dlg';d.innerHTML=`<div class="dbox"><h3>${esc(title)}</h3><div class="sm">${html}</div><div class="dbtn">${btns.map((b,i)=>`<button class="${b.cls||''}" data-di="${i}">${esc(b.l)}</button>`).join('')}</div></div>`;
   document.body.appendChild(d);const close=()=>d.remove();d.addEventListener('click',e=>{if(e.target===d)close()});d.querySelectorAll('[data-di]').forEach(x=>x.onclick=()=>{close();const f=btns[+x.dataset.di].f;f&&f()});return close}
@@ -1117,7 +1118,7 @@ function rFort(){
   if(![1,4,26,52].includes(fortRange))fortRange=4;const wkAll=weekly(),wks=fortRange===1?wkAll.filter(x=>x.mon===monday(t)||dDiff(x.mon,monday(t))<=7):wkAll.filter(x=>dDiff(x.mon,monday(t))<fortRange*7);const cur=wkAll.find(x=>x.mon===monday(t)),lastW=wkAll[wkAll.length-1];
   const span=wks.length>1?(wks[wks.length-1].avg-wks[0].avg):null,perW=wks.length>1?span/(dDiff(wks[0].mon,wks[wks.length-1].mon)/7):null;
   let h=`<div class="card"><h3>Körpergewicht${demoPill()}</h3><div class="seg2 full4" style="margin-top:8px">${[[1,'Woche'],[4,'4 Wo.'],[26,'6 Mon.'],[52,'1 Jahr']].map(([r,l])=>`<button data-act="frange" data-r="${r}" aria-pressed="${fortRange===r}">${l}</button>`).join('')}</div>
-   <div class="grid3" style="margin:14px 0"><div><div class="kpi">${lastW?f1(lastW.avg):'–'}</div><div class="xs mute">Ø ${lastW?'KW '+lastW.kw+(cur?' (diese Woche)':''):'Woche'}, kg</div></div><div><div class="kpi ${dcls(lastW&&lastW.diff)}">${lastW?sgn(lastW.diff):'–'}</div><div class="xs mute">kg zur Vorwoche</div></div><div><div class="kpi ${dcls(span)}">${span!=null?sgn(span):'–'}</div><div class="xs mute">kg im Zeitraum${perW!=null?` (${sgn(perW)}/Wo.)`:''}</div></div></div>
+   <div class="kp3"><div><b>${lastW?f1(lastW.avg):'–'}<small> kg</small></b><span>Ø ${lastW?'KW '+lastW.kw:'Woche'}</span></div><div><b class="${dcls(lastW&&lastW.diff)}">${lastW?sgn(lastW.diff):'–'}<small> kg</small></b><span>zur Vorwoche</span></div><div><b class="${dcls(span)}">${span!=null?sgn(span):'–'}<small> kg</small></b><span>${{1:'in 7 Tagen',4:'in 4 Wochen',26:'in 6 Monaten',52:'in 1 Jahr'}[fortRange]||'im Zeitraum'}${perW!=null&&fortRange>4?' · '+sgn(perW)+'/Wo.':''}</span></div></div>
    <svg class="chart" id="cw"></svg><div class="legend">${fortRange===1?'<span><i class="ln"></i>Einzelwerte der letzten 7 Tage</span>':'<span><i class="ln"></i>Wochendurchschnitt</span>'}</div>
    ${fortRange===1?(()=>{const L=[];for(let i=0;i<7;i++){const d=addD(t,-i),v=w[d];L.push(`<div><span>${WD[pd(d).getDay()]}, ${fmtD(d)}</span><b>${v?kg(v.kg)+' kg':'–'}</b><span class="mute">${v&&v.bf?kg(v.bf)+' % KF':''}</span></div>`)}return`<div class="wdays" style="margin-top:12px">${L.join('')}</div>`})():''}
    ${fortRange===1?'':wks.length?`<div class="wlist${S.wkAll?' all':''}">${wks.slice().reverse().map((x,wi)=>{const days=Object.entries(w).filter(([d])=>monday(d)===x.mon).sort((a,b)=>b[0].localeCompare(a[0]));return`<details class="wrow${wi>=3?' more':''}"><summary><span class="wk">KW ${x.kw}<small>${fmtD(x.mon)}</small></span><b>${f1(x.avg)} kg</b><span class="wd ${dcls(x.diff)}">${x.diff==null?'':sgn(x.diff)}</span><span class="chev">›</span></summary><div class="wdays">${days.map(([d,v])=>`<div><span>${WD[pd(d).getDay()]}, ${fmtD(d)}</span><b>${kg(v.kg)} kg</b><span class="mute">${v.bf?kg(v.bf)+' % KF':''}</span></div>`).join('')}${x.bf?`<div class="xs mute">Ø Körperfett ${n1(x.bf)} %</div>`:''}</div></details>`}).join('')}${wks.length>3?`<button class="ghost sm" data-act="wkAll" style="margin-top:6px">${S.wkAll?'Weniger anzeigen':'Alle '+wks.length+' Wochen anzeigen'}</button>`:''}</div>`:'<p class="mute sm">Noch keine Gewichtsdaten. Nutzen Sie auf Heute „Aus Health übernehmen“.</p>'}</div>`;
@@ -1264,9 +1265,9 @@ function pdate(t){t=String(t||'').trim();let m=t.match(/(\d{4})-(\d{1,2})-(\d{1,
   m=t.match(/([A-Za-zÄÖÜäöü]{3})[a-zäöü.]*\s+(\d{1,2}),?\s+(\d{4})/);if(m&&MO[m[1].toLowerCase()])return m[3]+'-'+z2(MO[m[1].toLowerCase()])+'-'+z2(m[2]);
   m=t.match(/(\d{1,2})\.?\s+([A-Za-zÄÖÜäöü]{3})[a-zäöü.]*\s+(\d{4})/);if(m&&MO[m[2].toLowerCase()])return m[3]+'-'+z2(MO[m[2].toLowerCase()])+'-'+z2(m[1]);
   return null}
-async function wpaste(txt,opt={}){const L=(typeof txt==='string'?txt:($('#wpaste')?$('#wpaste').value:'')).split(/\n/);const ch={};let n=0,bad=0,chg=0,nbf=0;const stepDays=new Set();
+async function wpaste(txt,opt={}){const L=(typeof txt==='string'?txt:($('#wpaste')?$('#wpaste').value:'')).split(/\n/);const ch={};let n=0,bad=0,chg=0,nbf=0;const stepDays=new Set(),stepAcc={};
   for(const l of L){if(!l.trim())continue;const p=l.split(/[;\t|]/).map(x=>x.trim()).filter(x=>x!=='');let d=null,k=null,bf=null;
-    if(p.length>=3&&/step|schritt/i.test(p[1])){const dd=pdate(p[0]),v=num(String(p[2]).replace(/\./g,''));if(!dd||!v){bad++;continue}const x=S.days[dd]||{id:dd,ents:[]};if(x.steps!==Math.round(v))chg++;x.steps=Math.round(v);S.days[dd]=x;stepDays.add(dd);nbf++;continue}
+    if(p.length>=3&&/step|schritt/i.test(p[1])){const dd=pdate(p[0]),v=num(String(p[2]).replace(/\./g,''));if(!dd||!v){bad++;continue}stepAcc[dd]=(stepAcc[dd]||0)+Math.round(v);stepDays.add(dd);nbf++;continue}
     if(p.length>=3&&/weight|gewicht|body ?mass|körpermasse/i.test(p[1])&&!/fat|fett|index|lean|mager/i.test(p[1]))p.splice(1,1);
     else if(p.length>=3&&/fat|fett/i.test(p[1])&&!/lean|mager/i.test(p[1]))p[1]='KF';
     if(p.length>=3&&/^(kf|bf|fett|körperfett|kfa|%)$/i.test(p[1])){d=pdate(p[0]);let v=num(p[2]);if(!d||v==null){bad++;continue}if(v<1.5)v=Math.round(v*1000)/10;if(v<2||v>70){bad++;continue}
@@ -1276,7 +1277,7 @@ async function wpaste(txt,opt={}){const L=(typeof txt==='string'?txt:($('#wpaste
     const kk=Math.round(k*10)/10,mo=d.slice(0,7),old=(ch[mo]&&ch[mo][d])||(S.wmon[mo]&&S.wmon[mo].d&&S.wmon[mo].d[d]);if(!old||old.kg!==kk)chg++;
     (ch[mo]=ch[mo]||{})[d]={kg:kk,bf:bf||(old&&old.bf)||null};n++}
   for(const[m,d]of Object.entries(ch)){const doc=S.wmon[m]||{id:m,d:{}};doc.d={...doc.d,...d};S.wmon[m]=doc;await put('wmon/'+m,doc)}
-  for(const dd of stepDays)await saveDay(dd);
+  for(const dd of stepDays){const x=S.days[dd]||{id:dd,ents:[]};if(x.steps!==stepAcc[dd])chg++;x.steps=stepAcc[dd];S.days[dd]=x;await saveDay(dd)}
   if(n)removeDemo();
   if(opt.quiet){if(chg){toast('Health: '+chg+' neue Werte übernommen');render()}return{n:n+nbf,chg,bad}}
   n+=nbf;toast(n?(n+' Werte übernommen'+(bad?', '+bad+' Zeilen ohne erkennbares Datum übersprungen':'')):(bad?'Keine Werte erkannt: Jede Zeile braucht Datum;Gewicht, z. B. 2026-12-10;78,4':'Keine Werte gefunden'));
