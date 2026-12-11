@@ -407,6 +407,18 @@ let PHOTOS={};fetch('geraete/index.json',{cache:'no-cache'}).then(r=>r.ok?r.json
 function exPic(id,cls){const ph=PHOTOS[id];if(ph)return `<img class="${cls} ph" src="geraete/${encodeURIComponent(ph)}" alt="" loading="lazy">`;const sv=typeof FIG!=='undefined'&&FIG.svg(id);return sv?`<div class="${cls}">${sv}</div>`:(cls==='exth'?'<div class="exth"></div>':'')}
 function stpH(k,f,val,ph,phTxt){const has=val!==''&&val!=null;const show=has?(f==='rir'?kg(val):val):(ph!==''&&ph!=null?(f==='rir'?kg(ph):ph):phTxt);
   return `<div class="stp" data-k="${k}" data-f="${f}" data-ph="${ph===''||ph==null?'':esc(ph)}"><button data-d="-1" aria-label="weniger">−</button><span class="sv${has?'':' ph'}">${esc(show)}</span><button data-d="1" aria-label="mehr">+</button></div>`}
+function hsyncInfo(){try{const t=+localStorage.getItem('fc-gistat')||0;return t?'Zuletzt abgerufen: '+new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}catch(e){return ''}}
+let hsBusy=false,hsLast=0;
+async function healthSync(manual){const g=((S.profile&&S.profile.gist)||'').trim();if(!g){if(manual)toast('Bitte zuerst unter Coach → Einstellungen die Gist-Adresse eintragen');return}
+  const id=(g.match(/[0-9a-f]{20,}/i)||[])[0];if(!id){if(manual)toast('Die Gist-Adresse ist ungültig');return}
+  if(hsBusy||(!manual&&Date.now()-hsLast<60000))return;hsBusy=true;hsLast=Date.now();
+  try{const r=await fetch('https://api.github.com/gists/'+id,{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw new Error(r.status===404?'Gist nicht gefunden':'GitHub antwortet mit '+r.status);
+    const j=await r.json();const f=Object.values(j.files||{})[0];let txt=(f&&f.content)||'';if(f&&f.truncated&&f.raw_url)txt=await (await fetch(f.raw_url,{cache:'no-store'})).text();
+    try{localStorage.setItem('fc-gistat',String(Date.now()))}catch(e){}
+    const res=await wpaste(txt,{quiet:!manual});if(manual&&res&&!res.n)toast('Im Gist stehen noch keine Gewichtswerte. Kurzbefehl einmal ausführen.');
+    const st=$('#hsst');if(st)st.textContent=hsyncInfo()}
+  catch(e){if(manual)toast('Health-Sync fehlgeschlagen: '+e.message)}finally{hsBusy=false}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(()=>healthSync(false),400)});
 const importSeed=b=>importFile(b);
 /* ---------- Berechnungen ---------- */
 const EXN={};
@@ -1005,7 +1017,9 @@ function rCoach(){const p=S.profile,t=tgt(),en=energy();
    <label class="f" for="skey">Claude-API-Schlüssel</label><input id="skey" type="password" autocomplete="off" placeholder="sk-ant-…" value="${esc(apiKey())}">
    <p class="xs mute" style="margin:4px 0 0">Bleibt nur auf diesem Gerät und wird ausschließlich an api.anthropic.com gesendet. Tipp: in der Anthropic Console einen eigenen Schlüssel mit Ausgabenlimit anlegen.</p>
    <label class="f" for="smod">Modell</label><select id="smod">${Object.entries(MODELS).map(([k,v])=>`<option value="${k}"${mainModel()===k?' selected':''}>${v}</option>`).join('')}</select>
-   <div class="row" style="margin-top:10px"><button data-act="testKey">Verbindung testen</button><span class="xs mute">Wird automatisch gespeichert.</span></div><div id="stest" class="sm" style="margin-top:6px"></div></div>`;
+   <div class="row" style="margin-top:10px"><button data-act="testKey">Verbindung testen</button><span class="xs mute">Wird automatisch gespeichert.</span></div><div id="stest" class="sm" style="margin-top:6px"></div>
+   <label class="f" for="sgist">Health-Sync: Gist-Adresse</label><input id="sgist" autocomplete="off" placeholder="https://gist.github.com/…" value="${esc(p.gist||'')}">
+   <p class="xs mute" style="margin:4px 0 0">Ihr Kurzbefehl legt die Gewichtswerte dort ab. Die App holt sie beim Öffnen automatisch ab.</p><div class="row" style="margin-top:8px"><button class="sm" data-act="hsync">Jetzt abrufen</button><span class="xs mute" id="hsst">${esc(hsyncInfo())}</span></div></div>`;
   h+=`<div class="card"><h3>Daten</h3><p class="sm mute">Alle Daten liegen nur auf diesem Gerät. Erstellen Sie regelmäßig eine Sicherung, z. B. in iCloud Drive.</p><div class="row"><button class="pri" data-act="backup">Sicherung erstellen</button><button data-act="seed">Datei importieren</button></div><p class="xs mute" id="pers"></p>
    <p class="sm mute" style="margin-top:14px">Apple Health: In der Health-App auf das Profilbild → „Alle Gesundheitsdaten exportieren“. Die ZIP-Datei in der Dateien-App entpacken und hier die Datei <b>export.xml</b> wählen. Übernommen werden Gewicht, Körperfett und, falls vorhanden, Kalorien und Makros.</p><button data-act="hxml">export.xml importieren</button><div id="hprog" class="sm acc" style="margin-top:8px">${esc(S.hmsg||'')}</div>
    <p class="sm mute" style="margin-top:14px">Schnell-Import (z. B. aus einem Kurzbefehl): eine Zeile pro Messung im Format <code>2026-12-11;78,4;17,9</code> (Datum; kg; optional KF %).</p><textarea id="wpaste" placeholder="2026-12-11;78,4;17,9"></textarea><div class="row" style="gap:8px"><button class="pri" data-act="wclip">Aus Zwischenablage übernehmen</button><button data-act="wpaste">Werte übernehmen</button></div>
@@ -1019,8 +1033,8 @@ function rCoach(){const p=S.profile,t=tgt(),en=energy();
   ['#tk','#tp','#tf'].forEach(i=>$(i).addEventListener('input',autoT));upd();
   let pT=null;const autoP=()=>{clearTimeout(pT);pT=setTimeout(async()=>{Object.assign(S.profile,{sex:$('#psx').value,birth:($('#pby').value&&$('#pbm').value&&$('#pbd').value)?$('#pby').value+'-'+z2($('#pbm').value)+'-'+z2($('#pbd').value):'',height:num($('#ph').value)||'',days:num($('#pd').value)||'',activity:+$('#pa').value,goal:$('#pg').value,goalText:$('#pgt').value.trim(),notes:$('#pn').value.trim(),id:'me'});await put('profile/me',S.profile);toast('Profil gespeichert')},700)};
   ['#psx','#pbd','#pbm','#pby','#ph','#pd','#pa','#pg','#pgt','#pn'].forEach(i=>{const e=$(i);if(e){e.addEventListener('input',autoP);e.addEventListener('change',autoP)}});
-  let sT=null;const autoS=()=>{clearTimeout(sT);sT=setTimeout(async()=>{try{localStorage.setItem('fc-key',$('#skey').value.trim());localStorage.setItem('fc-model',$('#smod').value)}catch(e){}const nm=$('#snm').value.trim();if(nm!==(S.profile.name||'')){S.profile.name=nm;myName=nm;await put('profile/me',S.profile);$('#ttl').textContent='Coach'}toast('Einstellungen gespeichert')},700)};
-  ['#snm','#skey','#smod'].forEach(i=>{const e=$(i);if(e){e.addEventListener('input',autoS);e.addEventListener('change',autoS)}});
+  let sT=null;const autoS=()=>{clearTimeout(sT);sT=setTimeout(async()=>{try{localStorage.setItem('fc-key',$('#skey').value.trim());localStorage.setItem('fc-model',$('#smod').value)}catch(e){}const nm=$('#snm').value.trim(),gi=$('#sgist')?$('#sgist').value.trim():(S.profile.gist||'');if(nm!==(S.profile.name||'')||gi!==(S.profile.gist||'')){const ng=gi!==(S.profile.gist||'');S.profile.name=nm;myName=nm;S.profile.gist=gi;await put('profile/me',S.profile);if(ng&&gi)healthSync(true)}toast('Einstellungen gespeichert')},700)};
+  ['#snm','#skey','#smod','#sgist'].forEach(i=>{const e=$(i);if(e){e.addEventListener('input',autoS);e.addEventListener('change',autoS)}});
   try{navigator.storage&&navigator.storage.persisted&&navigator.storage.persisted().then(v=>{const e=$('#pers');if(e)e.textContent=v?'Dauerhafte Speicherung ist aktiv.':'Hinweis: Legen Sie die App auf den Home-Bildschirm, damit iOS die Daten nicht automatisch löscht.'})}catch(e){}
 }
 async function send(){const q=$('#cq').value.trim();if(!q)return;S.chat.push({r:'u',t:q});$('#cq').value='';rCoach();
@@ -1056,15 +1070,19 @@ function pdate(t){t=String(t||'').trim();let m=t.match(/(\d{4})-(\d{1,2})-(\d{1,
   m=t.match(/([A-Za-zÄÖÜäöü]{3})[a-zäöü.]*\s+(\d{1,2}),?\s+(\d{4})/);if(m&&MO[m[1].toLowerCase()])return m[3]+'-'+z2(MO[m[1].toLowerCase()])+'-'+z2(m[2]);
   m=t.match(/(\d{1,2})\.?\s+([A-Za-zÄÖÜäöü]{3})[a-zäöü.]*\s+(\d{4})/);if(m&&MO[m[2].toLowerCase()])return m[3]+'-'+z2(MO[m[2].toLowerCase()])+'-'+z2(m[1]);
   return null}
-async function wpaste(txt){const L=(typeof txt==='string'?txt:($('#wpaste')?$('#wpaste').value:'')).split(/\n/);const ch={};let n=0,bad=0;
+async function wpaste(txt,opt={}){const L=(typeof txt==='string'?txt:($('#wpaste')?$('#wpaste').value:'')).split(/\n/);const ch={};let n=0,bad=0,chg=0,nbf=0;
   for(const l of L){if(!l.trim())continue;const p=l.split(/[;\t|]/).map(x=>x.trim()).filter(x=>x!=='');let d=null,k=null,bf=null;
+    if(p.length>=3&&/^(kf|bf|fett|körperfett|kfa|%)$/i.test(p[1])){d=pdate(p[0]);let v=num(p[2]);if(!d||v==null){bad++;continue}if(v<1.5)v=Math.round(v*1000)/10;if(v<2||v>70){bad++;continue}
+      const mo=d.slice(0,7),old=(ch[mo]&&ch[mo][d])||(S.wmon[mo]&&S.wmon[mo].d&&S.wmon[mo].d[d])||{};const nb=Math.round(v*10)/10;if(old.bf!==nb)chg++;(ch[mo]=ch[mo]||{})[d]={...old,kg:old.kg??null,bf:nb};nbf++;continue}
     if(p.length>=2){d=pdate(p[0]);k=num(p[1]);bf=p[2]?num(p[2]):null}
     if(!d||!k){bad++;continue}if(k<25||k>300){bad++;continue}
-    (ch[d.slice(0,7)]=ch[d.slice(0,7)]||{})[d]={kg:Math.round(k*10)/10,bf:bf||null};n++}
+    const kk=Math.round(k*10)/10,mo=d.slice(0,7),old=(ch[mo]&&ch[mo][d])||(S.wmon[mo]&&S.wmon[mo].d&&S.wmon[mo].d[d]);if(!old||old.kg!==kk)chg++;
+    (ch[mo]=ch[mo]||{})[d]={kg:kk,bf:bf||(old&&old.bf)||null};n++}
   for(const[m,d]of Object.entries(ch)){const doc=S.wmon[m]||{id:m,d:{}};doc.d={...doc.d,...d};S.wmon[m]=doc;await put('wmon/'+m,doc)}
   if(n)removeDemo();
-  toast(n?(n+' Werte übernommen'+(bad?', '+bad+' Zeilen ohne erkennbares Datum übersprungen':'')):(bad?'Keine Werte erkannt: Jede Zeile braucht Datum;Gewicht, z. B. 2026-12-10;78,4':'Keine Werte gefunden'));
-  if(n){if($('#wpaste'))$('#wpaste').value='';render()}}
+  if(opt.quiet){if(chg){toast('Health: '+chg+' neue Werte übernommen');render()}return{n:n+nbf,chg,bad}}
+  n+=nbf;toast(n?(n+' Werte übernommen'+(bad?', '+bad+' Zeilen ohne erkennbares Datum übersprungen':'')):(bad?'Keine Werte erkannt: Jede Zeile braucht Datum;Gewicht, z. B. 2026-12-10;78,4':'Keine Werte gefunden'));
+  if(n){if($('#wpaste'))$('#wpaste').value='';render()}return{n,chg,bad}}
 async function exportAll(){const t=JSON.stringify({profile:S.profile,plans:S.plans,sessions:S.sessions,foods:S.foods,recipes:S.recipes,days:S.days,wmon:S.wmon,notes:S.notes});try{await navigator.clipboard.writeText(t);toast('Daten kopiert ('+Math.round(t.length/1024)+' KB)')}catch(e){toast('Kopieren nicht möglich')}}
 
 /* ---------- Ereignisse ---------- */
@@ -1087,14 +1105,14 @@ const A={dprev:()=>{day=addD(day,-1);render()},dnext:()=>{day=addD(day,1);render
   saveS:async()=>{try{localStorage.setItem('fc-key',$('#skey').value.trim());localStorage.setItem('fc-model',$('#smod').value)}catch(e){}S.profile.name=$('#snm').value.trim();myName=S.profile.name;await put('profile/me',S.profile);toast('Einstellungen gespeichert');render()},
   testKey:async()=>{try{localStorage.setItem('fc-key',$('#skey').value.trim());localStorage.setItem('fc-model',$('#smod').value)}catch(e){}const o=$('#stest');o.textContent='Teste …';try{const t=await ask('Antworte nur mit dem Wort OK.',{});o.className='sm acc';o.textContent='Verbindung steht ('+mainModel()+'): '+t.slice(0,40)}catch(e){o.className='sm bad';o.textContent=coachErr(e)}},
   demoOn:async()=>{await makeDemo();toast('Beispieldaten eingefügt');render()},demoOff:async()=>{await removeDemo();toast('Beispieldaten entfernt');render()},
-  hxml:importXML,wclip:async()=>{try{const t=await navigator.clipboard.readText();if(!t){toast('Zwischenablage ist leer');return}await wpaste(t)}catch(e){toast('Kein Zugriff auf die Zwischenablage. Bitte ins Feld einfügen.')}},wpaste:()=>wpaste(),export:exportAll};
+  hxml:importXML,hsync:()=>healthSync(true),wclip:async()=>{try{const t=await navigator.clipboard.readText();if(!t){toast('Zwischenablage ist leer');return}await wpaste(t)}catch(e){toast('Kein Zugriff auf die Zwischenablage. Bitte ins Feld einfügen.')}},wpaste:()=>wpaste(),export:exportAll};
 document.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;try{localStorage.setItem('fc-tab',JSON.stringify({tab,t:Date.now()}))}catch(e){}if(tab==='heute')day=today();render();window.scrollTo(0,0);return}
   const b=e.target.closest('[data-act]');if(b&&A[b.dataset.act]){A[b.dataset.act](b)}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cq')send();if(e.key==='Escape'&&$('#sheet').classList.contains('on'))closeSheet()});
 
 (async()=>{
   await KV.open();try{const x=+localStorage.getItem('fc-xmlrun')||0,pk=JSON.parse(localStorage.getItem('fc-pick')||'null');if((x&&Date.now()-x<9e5)||(pk&&pk.kind==='xml'&&Date.now()-pk.t<9e5)){S.hmsg='iOS hat die App beim Health-Import neu gestartet, vermutlich ist export.xml zu groß für den Browser. Nutzen Sie für das Gewicht den Kurzbefehl (siehe unten).';tab='coach'}localStorage.removeItem('fc-xmlrun');localStorage.removeItem('fc-pick')}catch(e){}try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-  await load();
+  await load();setTimeout(()=>healthSync(false),800);
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
 }
