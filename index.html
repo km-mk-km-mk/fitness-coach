@@ -88,6 +88,7 @@ textarea{min-height:90px;resize:vertical}
 .cal2{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}.c2{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;border-radius:12px}.c2 small{font-size:11px;color:var(--mute)}.c2 b{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;font-size:15px}.c2 span{font-size:10px;font-weight:700;color:var(--acc);min-height:13px;white-space:nowrap}
 .c2.td b{background:var(--ink);color:var(--bg)}.c2.dn b{background:var(--acc);color:var(--accink)}.c2.td.dn b{box-shadow:0 0 0 2px var(--ink)}
 .ib.sm2{width:34px;height:34px;min-height:34px;font-size:18px}
+#chat{max-height:calc(100dvh - 250px);min-height:calc(100dvh - 250px);overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
 </style>
 </head>
 <body>
@@ -1091,7 +1092,8 @@ const ACT_HELP=`AKTIONEN: Wenn der Nutzer etwas ändern möchte oder eine Änder
 {"type":"set_exercise","plan":"PLAN_ID","ex":"UEBUNG_ID","sets":3,"lo":6,"hi":8}
 {"type":"log_meal","slot":"Frühstück|Mittagessen|Abendessen|Snacks","name":"Name","items":[{"food":"LEBENSMITTEL_ID","g":120}]} (trägt die Mahlzeit heute ein)
 {"type":"save_recipe","name":"Name","items":[{"food":"LEBENSMITTEL_ID","g":120}]} (speichert unter Meine Mahlzeiten)
-Verwende nur IDs aus den Listen unten. Ohne Änderungswunsch keinen Block anhängen.`;
+Verwende nur IDs aus den Listen unten. Ohne Änderungswunsch keinen Block anhängen.
+ESSENSVORSCHLÄGE: Schlage nur Gerichte vor, die man tatsächlich so isst (z. B. Hähnchen mit Reis und Gemüse, Pasta Bolognese, Skyr mit Haferflocken und Obst, Wrap mit Hähnchen). Keine willkürlichen Kombinationen wie Hackfleisch mit Hähnchen oder Nudeln mit Reis. Ein Gericht hat eine Eiweißquelle, eine Beilage und gern Gemüse. Nenne jede Zutat mit Gramm und darunter die Summe als **kcal · EW · KH · F**. Rechne mit den Nährwerten aus der Liste. Die Summe soll den Restbedarf möglichst gut treffen (±10 %), lieber zwei kleinere Mahlzeiten als eine unrealistische. Fehlt etwas Typisches wie Gemüse oder Soße in der Liste, nenne es als Ergänzung mit geschätzten Werten und rechne es in die Summe ein. Biete das Gericht als log_meal oder save_recipe an.`;
 function coachCtx(){const L=[ctx()];
   L.push('PLÄNE (ID: Übungen als ID=Name):\n'+Object.values(S.plans).filter(p=>!p.temp).map(p=>`${p.id} "${p.name}": `+p.ex.map(e=>`${e.id}=${e.name}${e.variant?' ('+e.variant+')':''} ${e.sets}×${e.lo}-${e.hi}`).join('; ')).join('\n'));
   L.push('ÜBUNGSBIBLIOTHEK (ID=Name, Gerät): '+EXLIB.map(e=>`${e.id}=${e.name} (${e.variant||e.eq})`).join('; '));
@@ -1104,8 +1106,8 @@ function actLabel(a){const P=id=>S.plans[id]?S.plans[id].name:id,X=id=>(LIBM[id]
   switch(a.type){case'set_targets':return`Tagesziele: ${n0(a.kcal)} kcal · ${n0(a.p)} g EW · ${n0(carbsOf(a))} g KH · ${n0(a.f)} g F`;
     case'swap_exercise':return`${P(a.plan)}: ${X(a.from)} ersetzen durch ${X(a.to)}`;case'add_exercise':return`${P(a.plan)}: ${X(a.ex)} hinzufügen (${a.sets||2} × ${a.lo||8}–${a.hi||10})`;
     case'remove_exercise':return`${P(a.plan)}: ${X(a.ex)} entfernen`;case'set_exercise':return`${P(a.plan)}: ${X(a.ex)} auf ${a.sets} × ${a.lo}–${a.hi} ändern`;
-    case'log_meal':return`${a.slot||'Snacks'} heute: ${a.name||'Mahlzeit'} (${(a.items||[]).map(i=>F(i.food)+' '+n0(i.g)+' g').join(', ')})`;
-    case'save_recipe':return`Mahlzeit speichern: ${a.name} (${(a.items||[]).map(i=>F(i.food)+' '+n0(i.g)+' g').join(', ')})`;default:return a.type}}
+    case'log_meal':case'save_recipe':{const t={kcal:0,p:0,c:0,f:0};for(const i of a.items||[]){const f=S.foods[i.food];if(!f)continue;const m=macros(f,+i.g||0);for(const k in t)t[k]+=m[k]}
+      return`${a.type==='log_meal'?(a.slot||'Snacks')+' heute eintragen':'Als Mahlzeit speichern'}: ${a.name||'Mahlzeit'} · ${n0(t.kcal)} kcal · ${n0(t.p)} EW · ${n0(t.c)} KH · ${n0(t.f)} F`}default:return a.type}}
 async function applyAct(a){const lib=id=>allEx().find(e=>e.id===id)||LIBM[id];
   const pl=a.plan&&S.plans[a.plan];const savePl=async()=>{await put('plans/'+pl.id,pl)};
   switch(a.type){
@@ -1128,16 +1130,16 @@ function coachOpen(){sheet('Coach',()=>`<div class="chips" style="margin:0 0 6px
    el.querySelector('#csend').onclick=()=>send(ta.value);el.querySelector('#cci').onclick=checkin;
    el.querySelectorAll('[data-cq]').forEach(b=>b.onclick=()=>send(b.dataset.cq));
    const cl=el.querySelector('#cclr');if(cl)cl.onclick=()=>{S.chat=[];put('state/chat',{id:'chat',msgs:[]});closeSheet();coachOpen()};
-   bindActs(el);const c=el.querySelector('#chat');setTimeout(()=>{const l=c.lastElementChild;if(l)l.scrollIntoView({block:'end'})},50)})}
+   bindActs(el);const c=el.querySelector('#chat');setTimeout(()=>{c.scrollTop=c.scrollHeight},30)},false,true)}
 function bindActs(el){el.querySelectorAll('[data-ap]').forEach(b=>b.onclick=async()=>{const[k,j]=b.dataset.ap.split(':').map(Number);const m=S.chat[k],a=m&&m.acts&&m.acts[j];if(!a)return;
   try{await applyAct(a);a.done=true;put('state/chat',{id:'chat',msgs:S.chat});b.outerHTML='<span class="acc sm">✓ übernommen</span>';b.closest&&0;toast('Übernommen');try{render()}catch(e){}}catch(e){toast('Nicht möglich: '+e.message)}})}
 async function send(q){q=String(q||'').trim();if(!q)return;const chat=$('#chat');if(!chat)return;const ta=$('#cq');if(ta){ta.value='';ta.style.height='auto'}
   if(!S.chat.length)chat.innerHTML='';S.chat.push({r:'u',t:q});chat.insertAdjacentHTML('beforeend',msgHtml(S.chat[S.chat.length-1]));
-  const box=document.createElement('div');box.className='msg a md';box.innerHTML='<p class="mute">Coach denkt nach …</p>';chat.appendChild(box);box.scrollIntoView({block:'end'});
+  const box=document.createElement('div');box.className='msg a md';box.innerHTML='<p class="mute">Coach denkt nach …</p>';chat.appendChild(box);chat.scrollTop=chat.scrollHeight;
   const histTxt=S.chat.slice(-11,-1).map(m=>(m.r==='u'?'Nutzer: ':'Coach: ')+m.t).join('\n');
-  try{const t=await ask(`${SYS}\n\n${ACT_HELP}\n\nDATEN:\n${coachCtx()}\n\nBISHERIGER CHAT:\n${histTxt||'(neu)'}\n\nNEUE NACHRICHT DES NUTZERS: ${q}\n\nAntworte direkt und konkret, max. 180 Wörter (ohne Aktionsblock).`,{onText:({text})=>{box.innerHTML=md(splitActs(text).text)}});
+  try{const t=await ask(`${SYS}\n\n${ACT_HELP}\n\nDATEN:\n${coachCtx()}\n\nBISHERIGER CHAT:\n${histTxt||'(neu)'}\n\nNEUE NACHRICHT DES NUTZERS: ${q}\n\nAntworte direkt und konkret, max. 180 Wörter (ohne Aktionsblock).`,{onText:({text})=>{const nearEnd=chat.scrollHeight-chat.scrollTop-chat.clientHeight<80;box.innerHTML=md(splitActs(text).text);if(nearEnd)chat.scrollTop=chat.scrollHeight}});
     const{text,acts}=splitActs(t);const m={r:'a',t:text,acts};S.chat.push(m);S.chat=S.chat.slice(-40);put('state/chat',{id:'chat',msgs:S.chat});
-    const k=S.chat.length-1;const tmp=document.createElement('div');tmp.innerHTML=msgHtml(m,k);box.replaceWith(tmp.firstElementChild);bindActs(chat);chat.lastElementChild.scrollIntoView({block:'end'})}
+    const k=S.chat.length-1;const tmp=document.createElement('div');tmp.innerHTML=msgHtml(m,k);box.replaceWith(tmp.firstElementChild);bindActs(chat);chat.scrollTop=chat.scrollHeight}
   catch(e){box.innerHTML='<p class="bad">'+esc(coachErr(e))+'</p>'}}
 async function checkin(){let sleep=7,tired=3,mood='';
   sheet('Wochen-Check-in',()=>`<p class="sm mute" style="margin-top:0">Zwei kurze Fragen, dann wertet der Coach Ihre Woche aus: Gewicht, Kalorien, Fortschritt im Gym und ob es an Ernährung, Training oder Erholung liegt.</p>
