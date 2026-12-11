@@ -989,7 +989,7 @@ function rCoach(){const p=S.profile,t=tgt(),en=energy();
    <label class="f" for="smod">Modell</label><select id="smod">${Object.entries(MODELS).map(([k,v])=>`<option value="${k}"${mainModel()===k?' selected':''}>${v}</option>`).join('')}</select>
    <div class="row" style="margin-top:10px"><button data-act="testKey">Verbindung testen</button><span class="xs mute">Wird automatisch gespeichert.</span></div><div id="stest" class="sm" style="margin-top:6px"></div></div>`;
   h+=`<div class="card"><h3>Daten</h3><p class="sm mute">Alle Daten liegen nur auf diesem Gerät. Erstellen Sie regelmäßig eine Sicherung, z. B. in iCloud Drive.</p><div class="row"><button class="pri" data-act="backup">Sicherung erstellen</button><button data-act="seed">Datei importieren</button></div><p class="xs mute" id="pers"></p>
-   <p class="sm mute" style="margin-top:14px">Apple Health: In der Health-App auf das Profilbild → „Alle Gesundheitsdaten exportieren“. Die ZIP-Datei in der Dateien-App entpacken und hier die Datei <b>export.xml</b> wählen. Übernommen werden Gewicht, Körperfett und, falls vorhanden, Kalorien und Makros.</p><button data-act="hxml">export.xml importieren</button><div id="hprog" class="sm acc" style="margin-top:8px"></div>
+   <p class="sm mute" style="margin-top:14px">Apple Health: In der Health-App auf das Profilbild → „Alle Gesundheitsdaten exportieren“. Die ZIP-Datei in der Dateien-App entpacken und hier die Datei <b>export.xml</b> wählen. Übernommen werden Gewicht, Körperfett und, falls vorhanden, Kalorien und Makros.</p><button data-act="hxml">export.xml importieren</button><div id="hprog" class="sm acc" style="margin-top:8px">${esc(S.hmsg||'')}</div>
    <p class="sm mute" style="margin-top:14px">Schnell-Import (z. B. aus einem Kurzbefehl): eine Zeile pro Messung im Format <code>2026-12-11;78,4;17,9</code> (Datum; kg; optional KF %).</p><textarea id="wpaste" placeholder="2026-12-11;78,4;17,9"></textarea><button data-act="wpaste">Werte übernehmen</button>
    <p class="sm mute" style="margin-top:14px">Beispieldaten (Gewicht 12 Wochen, Kalorien 14 Tage) zum Ausprobieren. Echte Werte haben immer Vorrang.</p><div class="row">${hasDemo()?'<button data-act="demoOff">Beispieldaten entfernen</button>':'<button data-act="demoOn">Beispieldaten einfügen</button>'}</div>
    <p class="xs mute" style="margin-top:14px">Lebensmitteldaten teilweise von Open Food Facts (openfoodfacts.org), Lizenz ODbL.</p></div>`;
@@ -1021,7 +1021,7 @@ async function targetsAsk(){sheet('Ziele berechnen','<div id="tgo" class="md car
     el.querySelector('#tgo').innerHTML=md(r.text||'');const x=r.targets||{};el.querySelector('#tgt').innerHTML=`<div class="card"><b>${n0(x.kcal)} kcal</b> · ${n0(x.p)} g EW · ${n0(carbsOf(x))} g KH · ${n0(x.f)} g F</div><button class="pri" id="tok">Übernehmen</button>`;
     el.querySelector('#tok').onclick=async()=>{await setTargets(x);toast('Ziele übernommen');closeSheet()}
   }catch(e){el.querySelector('#tgo').innerHTML='<p class="bad">'+esc(coachErr(e))+'</p>'}})}
-async function importXML(){pickAny(async f=>{const pr=$('#hprog');
+async function importXML(){pickAny(async f=>{const pr={set textContent(t){const e=$('#hprog');if(e)e.textContent=t;S.hmsg=t}};toast('Health-Export wird gelesen …');
   const W={},N={};let read=0,buf='';const re=/<Record type="HKQuantityTypeIdentifier(BodyMass|BodyFatPercentage|DietaryEnergyConsumed|DietaryProtein|DietaryCarbohydrates|DietaryFatTotal)"[^>]*>/g;
   const take=s=>{let m;re.lastIndex=0;while((m=re.exec(s))){const r=m[0],ty=m[1],v=parseFloat((r.match(/ value="([^"]+)"/)||[])[1]),u=(r.match(/ unit="([^"]+)"/)||[])[1],d=((r.match(/ startDate="([^"]+)"/)||[])[1]||'').slice(0,10);if(!d||!isFinite(v))continue;
     if(ty==='BodyMass'){W[d]=W[d]||{};W[d].kg=u==='lb'?v*.4536:v}else if(ty==='BodyFatPercentage'){W[d]=W[d]||{};W[d].bf=v<1?v*100:v}else{N[d]=N[d]||{kcal:0,p:0,c:0,f:0};const k={DietaryEnergyConsumed:'kcal',DietaryProtein:'p',DietaryCarbohydrates:'c',DietaryFatTotal:'f'}[ty];N[d][k]+=ty==='DietaryEnergyConsumed'&&u==='kJ'?v/4.184:v}}};
@@ -1030,8 +1030,8 @@ async function importXML(){pickAny(async f=>{const pr=$('#hprog');
     for(const[m,d]of Object.entries(months)){const doc=S.wmon[m]||{id:m,d:{}};doc.d={...d,...doc.d};S.wmon[m]=doc;await put('wmon/'+m,doc)}
     const nm={};for(const[d,v]of Object.entries(N))(nm[d.slice(0,7)]=nm[d.slice(0,7)]||{})[d]={kcal:Math.round(v.kcal),p:Math.round(v.p),c:Math.round(v.c),f:Math.round(v.f)};
     for(const[m,d]of Object.entries(nm)){const doc={id:m,d};S.hmon[m]=doc;await put('hmon/'+m,doc)}
-    pr.textContent=`Fertig: ${Object.keys(W).length} Tage Gewicht, ${Object.keys(N).length} Tage Ernährung übernommen.`;
-  }catch(e){pr.textContent='Import fehlgeschlagen: '+e.message}})}
+    const nw=Object.keys(W).filter(d=>W[d].kg).length,nn=Object.keys(N).length;if(nw||nn)removeDemo();const msg=nw||nn?`Fertig: ${nw} Tage Gewicht, ${nn} Tage Ernährung übernommen.`:'Im Export wurden keine Gewichts- oder Ernährungsdaten gefunden.';pr.textContent=msg;render();toast(msg);
+  }catch(e){console.log(e);pr.textContent='Import fehlgeschlagen: '+e.message;toast('Import fehlgeschlagen: '+e.message)}})}
 async function wpaste(){const L=$('#wpaste').value.split(/\n/);const ch={};let n=0;
   for(const l of L){const p=l.split(/[;\t]/).map(x=>x.trim());if(p.length<2)continue;let d=p[0];const m=d.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/);if(m)d=m[3]+'-'+z2(m[2])+'-'+z2(m[1]);d=d.slice(0,10);const k=num(p[1]);if(!/^\d{4}-\d\d-\d\d$/.test(d)||!k)continue;
     (ch[d.slice(0,7)]=ch[d.slice(0,7)]||{})[d]={kg:k,bf:num(p[2])||null};n++}
