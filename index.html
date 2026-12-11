@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Fitness-Coach</title>
 <meta name="theme-color" content="#09090a">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -20,7 +20,9 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 h1{font-size:32px;line-height:1.05;margin:0;font-weight:700}h2{font-size:22px;margin:26px 0 10px;font-weight:700}h3{font-size:17px;margin:0 0 6px}
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
 button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:max(16px,1em)}
 button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:0 16px;background:var(--card2);font-weight:600}
 button.pri{background:var(--acc);color:var(--accink)}button.ghost{background:none;color:var(--acc);padding:0 6px}button.sm{min-height:36px;padding:0 12px;font-size:14px}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -318,7 +320,7 @@ const EXLIB=LIBRAW.map(r=>({id:r[0],name:r[1],variant:r[2],cat:r[3],eq:r[4],lo:r
 const LIBM={};EXLIB.forEach(e=>LIBM[e.id]=e);
 
 const S={wdemo:{},kdemo:{},guides:{},fuse:{},plans:{},sessions:[],foods:{},recipes:{},days:{},wmon:{},hmon:{},notes:{},checkins:[],chat:[],active:null,profile:null};
-let owner=true,myName='',tab='heute',day=ds(),fortRange=12,fortEx=null;
+let owner=true,myName='',tab=(()=>{try{const v=JSON.parse(localStorage.getItem('fc-tab')||'null');if(v&&Date.now()-v.t<6e5)return v.tab}catch(e){}return 'heute'})(),day=ds(),fortRange=12,fortEx=null;
 const today=()=>ds();
 
 /* ---------- Basis-UI ---------- */
@@ -374,7 +376,7 @@ function onboard(){const st=$('#status');
   $('#tplgo').onclick=async()=>{const ids=[...st.querySelectorAll('#tpls input:checked')].map(i=>i.value);await put('profile/me',S.profile);await tplPlans(ids);S.isNew=false;st.textContent='';tab='coach';render();toast('Bitte Profil, Ziel und API-Schlüssel eintragen')};
   $('#seedgo').onclick=()=>importFile($('#seedgo'))}
 const hasSeed=()=>S.sessions.some(x=>x.src==='nutrilize');
-function pickAny(cb){const inp=document.createElement('input');inp.type='file';inp.style.cssText='position:fixed;left:-9999px;opacity:0';document.body.appendChild(inp);let done=false;const go=async()=>{if(done)return;const f=inp.files&&inp.files[0];if(!f)return;done=true;try{await cb(f)}finally{inp.remove()}};inp.addEventListener('change',go);inp.addEventListener('input',go);inp.click()}
+function pickAny(cb,kind){try{localStorage.setItem('fc-pick',JSON.stringify({kind:kind||'',t:Date.now()}))}catch(e){}const inp=document.createElement('input');inp.type='file';inp.style.cssText='position:fixed;left:-9999px;opacity:0';document.body.appendChild(inp);let done=false;const go=async()=>{if(done)return;const f=inp.files&&inp.files[0];if(!f)return;done=true;try{localStorage.removeItem('fc-pick')}catch(e){}try{await cb(f)}finally{inp.remove()}};inp.addEventListener('change',go);inp.addEventListener('input',go);inp.click()}
 function importFile(btn){pickAny(async f=>{btn&&btn.classList.add('busy');
   try{const j=JSON.parse(await f.text());let docs=j.docs;
     if(!docs&&j.backup)docs=Object.entries(j.backup).map(([path,data])=>({path,data}));
@@ -990,7 +992,7 @@ function rCoach(){const p=S.profile,t=tgt(),en=energy();
    <div class="row" style="margin-top:10px"><button data-act="testKey">Verbindung testen</button><span class="xs mute">Wird automatisch gespeichert.</span></div><div id="stest" class="sm" style="margin-top:6px"></div></div>`;
   h+=`<div class="card"><h3>Daten</h3><p class="sm mute">Alle Daten liegen nur auf diesem Gerät. Erstellen Sie regelmäßig eine Sicherung, z. B. in iCloud Drive.</p><div class="row"><button class="pri" data-act="backup">Sicherung erstellen</button><button data-act="seed">Datei importieren</button></div><p class="xs mute" id="pers"></p>
    <p class="sm mute" style="margin-top:14px">Apple Health: In der Health-App auf das Profilbild → „Alle Gesundheitsdaten exportieren“. Die ZIP-Datei in der Dateien-App entpacken und hier die Datei <b>export.xml</b> wählen. Übernommen werden Gewicht, Körperfett und, falls vorhanden, Kalorien und Makros.</p><button data-act="hxml">export.xml importieren</button><div id="hprog" class="sm acc" style="margin-top:8px">${esc(S.hmsg||'')}</div>
-   <p class="sm mute" style="margin-top:14px">Schnell-Import (z. B. aus einem Kurzbefehl): eine Zeile pro Messung im Format <code>2026-12-11;78,4;17,9</code> (Datum; kg; optional KF %).</p><textarea id="wpaste" placeholder="2026-12-11;78,4;17,9"></textarea><button data-act="wpaste">Werte übernehmen</button>
+   <p class="sm mute" style="margin-top:14px">Schnell-Import (z. B. aus einem Kurzbefehl): eine Zeile pro Messung im Format <code>2026-12-11;78,4;17,9</code> (Datum; kg; optional KF %).</p><textarea id="wpaste" placeholder="2026-12-11;78,4;17,9"></textarea><div class="row" style="gap:8px"><button class="pri" data-act="wclip">Aus Zwischenablage übernehmen</button><button data-act="wpaste">Werte übernehmen</button></div>
    <p class="sm mute" style="margin-top:14px">Beispieldaten (Gewicht 12 Wochen, Kalorien 14 Tage) zum Ausprobieren. Echte Werte haben immer Vorrang.</p><div class="row">${hasDemo()?'<button data-act="demoOff">Beispieldaten entfernen</button>':'<button data-act="demoOn">Beispieldaten einfügen</button>'}</div>
    <p class="xs mute" style="margin-top:14px">Lebensmitteldaten teilweise von Open Food Facts (openfoodfacts.org), Lizenz ODbL.</p></div>`;
   $('#v-coach').innerHTML=h;
@@ -1021,7 +1023,7 @@ async function targetsAsk(){sheet('Ziele berechnen','<div id="tgo" class="md car
     el.querySelector('#tgo').innerHTML=md(r.text||'');const x=r.targets||{};el.querySelector('#tgt').innerHTML=`<div class="card"><b>${n0(x.kcal)} kcal</b> · ${n0(x.p)} g EW · ${n0(carbsOf(x))} g KH · ${n0(x.f)} g F</div><button class="pri" id="tok">Übernehmen</button>`;
     el.querySelector('#tok').onclick=async()=>{await setTargets(x);toast('Ziele übernommen');closeSheet()}
   }catch(e){el.querySelector('#tgo').innerHTML='<p class="bad">'+esc(coachErr(e))+'</p>'}})}
-async function importXML(){pickAny(async f=>{const pr={set textContent(t){const e=$('#hprog');if(e)e.textContent=t;S.hmsg=t}};toast('Health-Export wird gelesen …');
+async function importXML(){pickAny(async f=>{try{localStorage.setItem('fc-xmlrun',String(Date.now()))}catch(e){}const pr={set textContent(t){const e=$('#hprog');if(e)e.textContent=t;S.hmsg=t}};toast('Health-Export wird gelesen …');
   const W={},N={};let read=0,buf='';const re=/<Record type="HKQuantityTypeIdentifier(BodyMass|BodyFatPercentage|DietaryEnergyConsumed|DietaryProtein|DietaryCarbohydrates|DietaryFatTotal)"[^>]*>/g;
   const take=s=>{let m;re.lastIndex=0;while((m=re.exec(s))){const r=m[0],ty=m[1],v=parseFloat((r.match(/ value="([^"]+)"/)||[])[1]),u=(r.match(/ unit="([^"]+)"/)||[])[1],d=((r.match(/ startDate="([^"]+)"/)||[])[1]||'').slice(0,10);if(!d||!isFinite(v))continue;
     if(ty==='BodyMass'){W[d]=W[d]||{};W[d].kg=u==='lb'?v*.4536:v}else if(ty==='BodyFatPercentage'){W[d]=W[d]||{};W[d].bf=v<1?v*100:v}else{N[d]=N[d]||{kcal:0,p:0,c:0,f:0};const k={DietaryEnergyConsumed:'kcal',DietaryProtein:'p',DietaryCarbohydrates:'c',DietaryFatTotal:'f'}[ty];N[d][k]+=ty==='DietaryEnergyConsumed'&&u==='kJ'?v/4.184:v}}};
@@ -1030,8 +1032,8 @@ async function importXML(){pickAny(async f=>{const pr={set textContent(t){const 
     for(const[m,d]of Object.entries(months)){const doc=S.wmon[m]||{id:m,d:{}};doc.d={...d,...doc.d};S.wmon[m]=doc;await put('wmon/'+m,doc)}
     const nm={};for(const[d,v]of Object.entries(N))(nm[d.slice(0,7)]=nm[d.slice(0,7)]||{})[d]={kcal:Math.round(v.kcal),p:Math.round(v.p),c:Math.round(v.c),f:Math.round(v.f)};
     for(const[m,d]of Object.entries(nm)){const doc={id:m,d};S.hmon[m]=doc;await put('hmon/'+m,doc)}
-    const nw=Object.keys(W).filter(d=>W[d].kg).length,nn=Object.keys(N).length;if(nw||nn)removeDemo();const msg=nw||nn?`Fertig: ${nw} Tage Gewicht, ${nn} Tage Ernährung übernommen.`:'Im Export wurden keine Gewichts- oder Ernährungsdaten gefunden.';pr.textContent=msg;render();toast(msg);
-  }catch(e){console.log(e);pr.textContent='Import fehlgeschlagen: '+e.message;toast('Import fehlgeschlagen: '+e.message)}})}
+    const nw=Object.keys(W).filter(d=>W[d].kg).length,nn=Object.keys(N).length;if(nw||nn)removeDemo();const msg=nw||nn?`Fertig: ${nw} Tage Gewicht, ${nn} Tage Ernährung übernommen.`:'Im Export wurden keine Gewichts- oder Ernährungsdaten gefunden.';pr.textContent=msg;try{localStorage.removeItem('fc-xmlrun')}catch(e){}render();toast(msg);
+  }catch(e){console.log(e);try{localStorage.removeItem('fc-xmlrun')}catch(e){}pr.textContent='Import fehlgeschlagen: '+e.message;toast('Import fehlgeschlagen: '+e.message)}},'xml')}
 async function wpaste(){const L=$('#wpaste').value.split(/\n/);const ch={};let n=0;
   for(const l of L){const p=l.split(/[;\t]/).map(x=>x.trim());if(p.length<2)continue;let d=p[0];const m=d.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/);if(m)d=m[3]+'-'+z2(m[2])+'-'+z2(m[1]);d=d.slice(0,10);const k=num(p[1]);if(!/^\d{4}-\d\d-\d\d$/.test(d)||!k)continue;
     (ch[d.slice(0,7)]=ch[d.slice(0,7)]||{})[d]={kg:k,bf:num(p[2])||null};n++}
@@ -1058,13 +1060,13 @@ const A={dprev:()=>{day=addD(day,-1);render()},dnext:()=>{day=addD(day,1);render
   saveS:async()=>{try{localStorage.setItem('fc-key',$('#skey').value.trim());localStorage.setItem('fc-model',$('#smod').value)}catch(e){}S.profile.name=$('#snm').value.trim();myName=S.profile.name;await put('profile/me',S.profile);toast('Einstellungen gespeichert');render()},
   testKey:async()=>{try{localStorage.setItem('fc-key',$('#skey').value.trim());localStorage.setItem('fc-model',$('#smod').value)}catch(e){}const o=$('#stest');o.textContent='Teste …';try{const t=await ask('Antworte nur mit dem Wort OK.',{});o.className='sm acc';o.textContent='Verbindung steht ('+mainModel()+'): '+t.slice(0,40)}catch(e){o.className='sm bad';o.textContent=coachErr(e)}},
   demoOn:async()=>{await makeDemo();toast('Beispieldaten eingefügt');render()},demoOff:async()=>{await removeDemo();toast('Beispieldaten entfernt');render()},
-  hxml:importXML,wpaste,export:exportAll};
-document.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;if(tab==='heute')day=today();render();window.scrollTo(0,0);return}
+  hxml:importXML,wclip:async()=>{try{const t=await navigator.clipboard.readText();if(!t){toast('Zwischenablage ist leer');return}$('#wpaste').value=t;await wpaste()}catch(e){toast('Kein Zugriff auf die Zwischenablage. Bitte ins Feld einfügen.')}},wpaste,export:exportAll};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;try{localStorage.setItem('fc-tab',JSON.stringify({tab,t:Date.now()}))}catch(e){}if(tab==='heute')day=today();render();window.scrollTo(0,0);return}
   const b=e.target.closest('[data-act]');if(b&&A[b.dataset.act]){A[b.dataset.act](b)}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cq')send();if(e.key==='Escape'&&$('#sheet').classList.contains('on'))closeSheet()});
 
 (async()=>{
-  await KV.open();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+  await KV.open();try{const x=+localStorage.getItem('fc-xmlrun')||0,pk=JSON.parse(localStorage.getItem('fc-pick')||'null');if((x&&Date.now()-x<9e5)||(pk&&pk.kind==='xml'&&Date.now()-pk.t<9e5)){S.hmsg='iOS hat die App beim Health-Import neu gestartet, vermutlich ist export.xml zu groß für den Browser. Nutzen Sie für das Gewicht den Kurzbefehl (siehe unten).';tab='coach'}localStorage.removeItem('fc-xmlrun');localStorage.removeItem('fc-pick')}catch(e){}try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
   await load();
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
