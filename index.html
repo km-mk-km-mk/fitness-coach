@@ -109,6 +109,8 @@ header{background:color-mix(in srgb,var(--bg) 70%,transparent)!important;-webkit
 #qres{min-height:60vh}
 .moreplans{margin:4px 0}.moreplans summary{list-style:none;display:flex;align-items:center;padding:10px 4px;color:var(--mute);font-weight:600;cursor:pointer}.moreplans summary::-webkit-details-marker{display:none}.moreplans .chev{transition:transform .2s}.moreplans[open] .chev{transform:rotate(90deg)}
 .kp3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 6px}.kp3>div{background:var(--card2);border-radius:14px;padding:10px 10px 8px;min-width:0}.kp3 b{display:block;font-size:22px;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}.kp3 b small{font-size:12px;font-weight:600;color:var(--mute)}.kp3 span{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+#fab{transition:transform .25s,opacity .25s}#fab.hid{transform:translateY(24px) scale(.9);opacity:0;pointer-events:none}
+.glasses{flex-wrap:nowrap!important;gap:3px!important}.glasses i{flex:1;min-width:0;max-width:16px;width:auto!important}
 </style>
 </head>
 <body>
@@ -511,7 +513,7 @@ async function syncFoods(manual){const tok=ghTok();if(!tok){if(manual)toast('Bit
     try{localStorage.setItem('fc-ghat',String(Date.now()))}catch(e){}if(manual)toast(changed?'Lebensmittel im Repository gespeichert':'Alles aktuell');const st=$('#ghst');if(st)st.textContent=ghInfo()}
   catch(e){noFoodSync=false;if(manual)toast('Abgleich fehlgeschlagen: '+e.message);console.log(e)}}
 function ghInfo(){try{const t=+localStorage.getItem('fc-ghat')||0;return t?'Zuletzt abgeglichen: '+new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}catch(e){return''}}
-const APPV='2026.12.11-28';
+const APPV='2026.12.11-29';
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV&&!document.getElementById('updbar')){const b=document.createElement('div');b.id='updbar';b.innerHTML='<span>Neue Version verfügbar</span><button class="sm pri">Jetzt laden</button>';b.querySelector('button').onclick=async()=>{try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(x=>x.update()))}catch(e){}location.reload()};document.body.appendChild(b)}}catch(e){}}
 function dlg(title,html,btns){const d=document.createElement('div');d.id='dlg';d.innerHTML=`<div class="dbox"><h3>${esc(title)}</h3><div class="sm">${html}</div><div class="dbtn">${btns.map((b,i)=>`<button class="${b.cls||''}" data-di="${i}">${esc(b.l)}</button>`).join('')}</div></div>`;
   document.body.appendChild(d);const close=()=>d.remove();d.addEventListener('click',e=>{if(e.target===d)close()});d.querySelectorAll('[data-di]').forEach(x=>x.onclick=()=>{close();const f=btns[+x.dataset.di].f;f&&f()});return close}
@@ -1315,6 +1317,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cq')s
   if('serviceWorker' in navigator&&location.protocol==='https:'){let rl=false;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})}).catch(()=>{});
      if(navigator.serviceWorker.controller)navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()})}
    checkVersion();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});
+   {let ly=0;addEventListener('scroll',()=>{const y=scrollY,f=$('#fab');if(f)f.classList.toggle('hid',y>ly+4&&y>60);if(Math.abs(y-ly)>4)ly=y},{passive:true})}
 })();
 }
 </script>
