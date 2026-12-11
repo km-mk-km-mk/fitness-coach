@@ -1034,10 +1034,21 @@ async function importXML(){pickAny(async f=>{try{localStorage.setItem('fc-xmlrun
     for(const[m,d]of Object.entries(nm)){const doc={id:m,d};S.hmon[m]=doc;await put('hmon/'+m,doc)}
     const nw=Object.keys(W).filter(d=>W[d].kg).length,nn=Object.keys(N).length;if(nw||nn)removeDemo();const msg=nw||nn?`Fertig: ${nw} Tage Gewicht, ${nn} Tage Ernährung übernommen.`:'Im Export wurden keine Gewichts- oder Ernährungsdaten gefunden.';pr.textContent=msg;try{localStorage.removeItem('fc-xmlrun')}catch(e){}render();toast(msg);
   }catch(e){console.log(e);try{localStorage.removeItem('fc-xmlrun')}catch(e){}pr.textContent='Import fehlgeschlagen: '+e.message;toast('Import fehlgeschlagen: '+e.message)}},'xml')}
-async function wpaste(){const L=$('#wpaste').value.split(/\n/);const ch={};let n=0;
-  for(const l of L){const p=l.split(/[;\t]/).map(x=>x.trim());if(p.length<2)continue;let d=p[0];const m=d.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/);if(m)d=m[3]+'-'+z2(m[2])+'-'+z2(m[1]);d=d.slice(0,10);const k=num(p[1]);if(!/^\d{4}-\d\d-\d\d$/.test(d)||!k)continue;
-    (ch[d.slice(0,7)]=ch[d.slice(0,7)]||{})[d]={kg:k,bf:num(p[2])||null};n++}
-  for(const[m,d]of Object.entries(ch)){const doc=S.wmon[m]||{id:m,d:{}};doc.d={...doc.d,...d};S.wmon[m]=doc;await put('wmon/'+m,doc)}toast(n+' Werte übernommen');$('#wpaste').value=''}
+function pdate(t){t=String(t||'').trim();let m=t.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return m[1]+'-'+z2(m[2])+'-'+z2(m[3]);
+  m=t.match(/(\d{1,2})\.(\d{1,2})\.(\d{2,4})/);if(m)return (m[3].length===2?'20'+m[3]:m[3])+'-'+z2(m[2])+'-'+z2(m[1]);
+  const MO={jan:1,feb:2,mar:3,mär:3,apr:4,may:5,mai:5,jun:6,jul:7,aug:8,sep:9,oct:10,okt:10,nov:11,dec:12,dez:12};
+  m=t.match(/([A-Za-zÄÖÜäöü]{3})[a-zäöü.]*\s+(\d{1,2}),?\s+(\d{4})/);if(m&&MO[m[1].toLowerCase()])return m[3]+'-'+z2(MO[m[1].toLowerCase()])+'-'+z2(m[2]);
+  m=t.match(/(\d{1,2})\.?\s+([A-Za-zÄÖÜäöü]{3})[a-zäöü.]*\s+(\d{4})/);if(m&&MO[m[2].toLowerCase()])return m[3]+'-'+z2(MO[m[2].toLowerCase()])+'-'+z2(m[1]);
+  return null}
+async function wpaste(){const L=$('#wpaste').value.split(/\n/);const ch={};let n=0,bad=0;
+  for(const l of L){if(!l.trim())continue;const p=l.split(/[;\t|]/).map(x=>x.trim());let d=null,k=null,bf=null;
+    if(p.length>=2){d=pdate(p[0]);k=num(p[1]);bf=p[2]?num(p[2]):null}
+    if(!d||!k){bad++;continue}if(k<25||k>300){bad++;continue}
+    (ch[d.slice(0,7)]=ch[d.slice(0,7)]||{})[d]={kg:Math.round(k*10)/10,bf:bf||null};n++}
+  for(const[m,d]of Object.entries(ch)){const doc=S.wmon[m]||{id:m,d:{}};doc.d={...doc.d,...d};S.wmon[m]=doc;await put('wmon/'+m,doc)}
+  if(n)removeDemo();
+  toast(n?(n+' Werte übernommen'+(bad?', '+bad+' Zeilen ohne erkennbares Datum übersprungen':'')):(bad?'Keine Werte erkannt: Jede Zeile braucht Datum;Gewicht, z. B. 2026-12-10;78,4':'Keine Werte gefunden'));
+  if(n){$('#wpaste').value='';render()}}
 async function exportAll(){const t=JSON.stringify({profile:S.profile,plans:S.plans,sessions:S.sessions,foods:S.foods,recipes:S.recipes,days:S.days,wmon:S.wmon,notes:S.notes});try{await navigator.clipboard.writeText(t);toast('Daten kopiert ('+Math.round(t.length/1024)+' KB)')}catch(e){toast('Kopieren nicht möglich')}}
 
 /* ---------- Ereignisse ---------- */
