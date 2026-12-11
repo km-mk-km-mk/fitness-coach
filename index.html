@@ -96,6 +96,7 @@ textarea{min-height:90px;resize:vertical}
 .dist{display:flex;height:10px;border-radius:6px;overflow:hidden;margin:10px 0 6px;background:var(--card2)}.dist i{display:block;height:100%}
 .distl{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mute)}.distl i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:middle}
 header{background:color-mix(in srgb,var(--bg) 70%,transparent)!important;-webkit-backdrop-filter:blur(20px) saturate(1.8);backdrop-filter:blur(20px) saturate(1.8);padding-bottom:18px!important;margin-bottom:-10px;-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent)}
+#updbar{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:30;display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-radius:16px;background:var(--ink);color:var(--bg);font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25)}#updbar span{flex:1}
 </style>
 </head>
 <body>
@@ -500,6 +501,8 @@ async function syncFoods(manual){const tok=ghTok();if(!tok){if(manual)toast('Bit
     try{localStorage.setItem('fc-ghat',String(Date.now()))}catch(e){}if(manual)toast(changed?'Lebensmittel im Repository gespeichert':'Alles aktuell');const st=$('#ghst');if(st)st.textContent=ghInfo()}
   catch(e){noFoodSync=false;if(manual)toast('Abgleich fehlgeschlagen: '+e.message);console.log(e)}}
 function ghInfo(){try{const t=+localStorage.getItem('fc-ghat')||0;return t?'Zuletzt abgeglichen: '+new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}catch(e){return''}}
+const APPV='2026.12.11-20';
+async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV&&!document.getElementById('updbar')){const b=document.createElement('div');b.id='updbar';b.innerHTML='<span>Neue Version verfügbar</span><button class="sm pri">Jetzt laden</button>';b.querySelector('button').onclick=async()=>{try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(x=>x.update()))}catch(e){}location.reload()};document.body.appendChild(b)}}catch(e){}}
 const importSeed=b=>importFile(b);
 /* ---------- Berechnungen ---------- */
 const EXN={};
@@ -1131,7 +1134,7 @@ function rCoach(){const p=S.profile,t=tgt(),en=energy();
   h+=`<div class="card"><h3>Daten</h3><p class="sm mute">Alle Daten liegen nur auf diesem Gerät. Erstellen Sie regelmäßig eine Sicherung, z. B. in iCloud Drive.</p><div class="row"><button class="pri" data-act="backup">Sicherung erstellen</button><button data-act="seed">Datei importieren</button></div><p class="xs mute" id="pers"></p>
    <p class="sm mute" style="margin-top:14px">Werte aus Apple Health (Kurzbefehl) hier einfügen, eine Zeile pro Messung.</p><textarea id="wpaste" placeholder="2026-12-11;Weight;78,4"></textarea><div class="row" style="gap:8px"><button class="pri" data-act="wclip">Aus Zwischenablage übernehmen</button><button data-act="wpaste">Werte übernehmen</button></div>
    <p class="sm mute" style="margin-top:14px">Beispieldaten (Gewicht 12 Wochen, Kalorien 14 Tage) zum Ausprobieren. Echte Werte haben immer Vorrang.</p><div class="row">${hasDemo()?'<button data-act="demoOff">Beispieldaten entfernen</button>':'<button data-act="demoOn">Beispieldaten einfügen</button>'}</div>
-   <p class="xs mute" style="margin-top:14px">Lebensmitteldaten teilweise von Open Food Facts (openfoodfacts.org), Lizenz ODbL.</p></div>`;
+   <p class="xs mute" style="margin-top:14px">Lebensmitteldaten teilweise von Open Food Facts (openfoodfacts.org), Lizenz ODbL.</p><p class="xs mute">App-Version ${APPV}</p></div>`;
   $('#v-coach').innerHTML=h;
   const upd=()=>{const x={kcal:num($('#tk').value)||0,p:num($('#tp').value)||0,f:num($('#tf').value)||0};const pk=4*x.p,fk=9*x.f,ck=x.kcal-pk-fk;$('#tcx').innerHTML=ck<0?`<span class="bad">Eiweiß (${n0(pk)} kcal) und Fett (${n0(fk)} kcal) liegen schon ${n0(-ck)} kcal über dem Ziel.</span>`:`<div class="row" style="flex-wrap:nowrap"><span class="sm mute sp">Kohlenhydrate (Rest)</span><b style="font-size:18px">${n0(ck/4)} g</b></div><div class="dist"><i style="width:${pk/x.kcal*100}%;background:#4aa3ff"></i><i style="width:${ck/x.kcal*100}%;background:var(--acc)"></i><i style="width:${fk/x.kcal*100}%;background:var(--warn)"></i></div><div class="distl"><span><i style="background:#4aa3ff"></i>EW ${n0(pk/x.kcal*100)} %</span><span><i style="background:var(--acc)"></i>KH ${n0(ck/x.kcal*100)} %</span><span><i style="background:var(--warn)"></i>F ${n0(fk/x.kcal*100)} %</span></div>`};
   let tT=null;const autoT=()=>{upd();clearTimeout(tT);tT=setTimeout(async()=>{const x={kcal:num($('#tk').value)||0,p:num($('#tp').value)||0,f:num($('#tf').value)||0};const m=$('#tsv');
@@ -1274,7 +1277,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cq')s
 (async()=>{
   await KV.open();try{const x=+localStorage.getItem('fc-xmlrun')||0,pk=JSON.parse(localStorage.getItem('fc-pick')||'null');if((x&&Date.now()-x<9e5)||(pk&&pk.kind==='xml'&&Date.now()-pk.t<9e5)){S.hmsg='iOS hat die App beim Health-Import neu gestartet, vermutlich ist export.xml zu groß für den Browser. Nutzen Sie für das Gewicht den Kurzbefehl (siehe unten).';tab='coach'}localStorage.removeItem('fc-xmlrun');localStorage.removeItem('fc-pick')}catch(e){}try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
   await load();loadSharedFoods();
-  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if('serviceWorker' in navigator&&location.protocol==='https:'){let rl=false;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})}).catch(()=>{});
+     if(navigator.serviceWorker.controller)navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()})}
+   checkVersion();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});
 })();
 }
 </script>
