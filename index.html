@@ -16,6 +16,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--skin:#e0ad8c;--skin2:#c38a69;--hair:#3a2b24;--shirt:light-dark(#2f3640,#d9dde2);--shirt2:light-dark(#4a525d,#a9afb6);--shorts:light-dark(#56606c,#7d8792);--shorts2:light-dark(#6d7782,#5f6873);--shoe:light-dark(#1f2328,#eef0f2);--sole:light-dark(#c9ced4,#6b7280);--bg:light-dark(#f1f2f1,#09090a);--card:light-dark(#fff,#17171a);--card2:light-dark(#e9ebea,#222226);--line:light-dark(#d9dcda,#2b2b30);--ink:light-dark(#121214,#f4f4f5);--mute:light-dark(#5d6066,#9b9ba4);--acc:light-dark(#08977d,#3fe0bf);--accink:light-dark(#fff,#04231d);--warn:light-dark(#b86e00,#ffb454);--bad:light-dark(#c62f2f,#ff6b6b);--r:18px}
+:root[data-sex="w"]{--acc:light-dark(#d6337f,#ff6fae);--accink:light-dark(#fff,#2b0717)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bg)}
@@ -535,7 +536,7 @@ async function syncFoods(manual){const tok=ghTok();if(!tok){if(manual)toast('Bit
     try{localStorage.setItem('fc-ghat',String(Date.now()))}catch(e){}if(manual)toast(changed?'Lebensmittel im Repository gespeichert':'Alles aktuell');const st=$('#ghst');if(st)st.textContent=ghInfo()}
   catch(e){noFoodSync=false;if(manual)toast('Abgleich fehlgeschlagen: '+e.message);console.log(e)}}
 function ghInfo(){try{const t=+localStorage.getItem('fc-ghat')||0;return t?'Zuletzt abgeglichen: '+new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}catch(e){return''}}
-const APPV='2026.12.12-63';
+const APPV='2026.12.12-64';
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV&&!document.getElementById('updbar')){const b=document.createElement('div');b.id='updbar';b.innerHTML='<span>Neue Version verfügbar</span><button class="sm pri">Jetzt laden</button>';b.querySelector('button').onclick=async()=>{window.__wantReload=true;try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(x=>x.update()))}catch(e){}location.reload()};document.body.appendChild(b)}}catch(e){}}
 function dlg(title,html,btns){const d=document.createElement('div');d.id='dlg';d.innerHTML=`<div class="dbox"><h3>${esc(title)}</h3><div class="sm">${html}</div><div class="dbtn">${btns.map((b,i)=>`<button class="${b.cls||''}" data-di="${i}">${esc(b.l)}</button>`).join('')}</div></div>`;
   document.body.appendChild(d);const close=()=>d.remove();d.addEventListener('click',e=>{if(e.target===d)close()});d.querySelectorAll('[data-di]').forEach(x=>x.onclick=()=>{close();const f=btns[+x.dataset.di].f;f&&f()});return close}
@@ -838,7 +839,7 @@ function coachErr(e){console.log(e);const c=e&&e.code;return c==='no_key'?e.mess
 async function stream(el,prompt,o={}){el.innerHTML='<p class="mute">Coach denkt nach …</p>';try{const t=await ask(prompt,{...o,onText:({text})=>{el.innerHTML=md(text)}});el.innerHTML=md(t);return t}catch(e){el.innerHTML='<p class="bad">'+esc(coachErr(e))+'</p>';return null}}
 
 /* ---------- Render ---------- */
-function render(){
+function render(){document.documentElement.dataset.sex=S.profile&&S.profile.sex==='w'?'w':'';
   for(const v of ['heute','training','fort','coach'])$('#v-'+v).hidden=v!==tab;
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===tab?'page':'false'));
   $('#ttl').textContent={heute:myName?'Hallo, '+myName+' 👋':'Heute',training:'Training',fort:'Fortschritt',coach:'Einstellungen'}[tab];$('#fab').style.display=tab==='heute'?'':'none';$('#ttl').classList.toggle('greet',tab==='heute'&&!!myName);
@@ -1548,7 +1549,7 @@ function rCoach(){const p=S.profile,t=tgt(),en=energy(),rec=recPF(),tr0=p.target
     else if(q.goal==='definition'){const a=g.lossTo(R.hi),b=g.lossTo(R.lo);t=`${R.lo}–${R.hi} % KFA erreichen Sie bei etwa ${f(b)}–${f(a)} kg.`+(+q.tkf&&!q.tw?` Ihr Ziel ${kg(q.tkf)} %: ca. ${f(g.tw)} kg.`:'')+(+q.tw&&!q.tkf?` Ihr Zielgewicht ${kg(q.tw)} kg entspräche ca. ${kg(Math.round((1-g.lean/q.tw)*1000)/10)} % KFA.`:'')}
     else t=(+q.tkf?`Bei ${kg(q.tkf)} % KFA wären das ca. ${f(g.tw)} kg. `:'')+`Richtwerte: Aufbau bis max. ${R.max} %, Diät auf ${R.lo}–${R.hi} %.`;
     o.className='xs '+(warn?'warn':'mute');o.textContent=L+t};gcalc();
-  let pT=null;const autoP=()=>{gcalc();clearTimeout(pT);pT=setTimeout(async()=>{Object.assign(S.profile,{sw:num($('#psw').value)||'',skf:num($('#pskf').value)||'',tkf:num($('#ptkf').value)||'',tw:num($('#ptw').value)||'',sex:$('#psx').value,birth:($('#pby').value&&$('#pbm').value&&$('#pbd').value)?$('#pby').value+'-'+z2($('#pbm').value)+'-'+z2($('#pbd').value):'',height:num($('#ph').value)||'',days:num($('#pd').value)||'',hrmax:num($('#phx').value)||'',hrrest:num($('#phr').value)||'',cardioRec:$('#pcr')?$('#pcr').value:(S.profile.cardioRec||'auto'),activity:+$('#pa').value,goal:$('#pg').value,goalText:$('#pgt').value.trim(),notes:$('#pn').value.trim(),id:'me'});await put('profile/me',S.profile);toast('Profil gespeichert')},700)};
+  let pT=null;const autoP=()=>{gcalc();clearTimeout(pT);pT=setTimeout(async()=>{Object.assign(S.profile,{sw:num($('#psw').value)||'',skf:num($('#pskf').value)||'',tkf:num($('#ptkf').value)||'',tw:num($('#ptw').value)||'',sex:$('#psx').value,birth:($('#pby').value&&$('#pbm').value&&$('#pbd').value)?$('#pby').value+'-'+z2($('#pbm').value)+'-'+z2($('#pbd').value):'',height:num($('#ph').value)||'',days:num($('#pd').value)||'',hrmax:num($('#phx').value)||'',hrrest:num($('#phr').value)||'',cardioRec:$('#pcr')?$('#pcr').value:(S.profile.cardioRec||'auto'),activity:+$('#pa').value,goal:$('#pg').value,goalText:$('#pgt').value.trim(),notes:$('#pn').value.trim(),id:'me'});await put('profile/me',S.profile);document.documentElement.dataset.sex=S.profile.sex==='w'?'w':'';toast('Profil gespeichert')},700)};
   ['#psx','#pbd','#pbm','#pby','#ph','#pd','#phx','#phr','#pcr','#pa','#pg','#pgt','#pn','#psw','#pskf','#ptkf','#ptw'].forEach(i=>{const e=$(i);if(e){e.addEventListener('input',autoP);e.addEventListener('change',autoP)}});
   let sT=null;const autoS=()=>{clearTimeout(sT);sT=setTimeout(async()=>{try{localStorage.setItem('fc-key',$('#skey').value.trim());localStorage.setItem('fc-model',$('#smod').value);const g=$('#sgh');if(g)localStorage.setItem('fc-gh',g.value.trim())}catch(e){}const nm=$('#snm').value.trim();if(nm!==(S.profile.name||'')){S.profile.name=nm;myName=nm;await put('profile/me',S.profile)}toast('Einstellungen gespeichert')},700)};
   ['#snm','#skey','#smod','#sgh'].forEach(i=>{const e=$(i);if(e){e.addEventListener('input',autoS);e.addEventListener('change',autoS)}});
