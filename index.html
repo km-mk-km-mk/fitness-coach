@@ -531,7 +531,7 @@ async function syncFoods(manual){const tok=ghTok();if(!tok){if(manual)toast('Bit
     try{localStorage.setItem('fc-ghat',String(Date.now()))}catch(e){}if(manual)toast(changed?'Lebensmittel im Repository gespeichert':'Alles aktuell');const st=$('#ghst');if(st)st.textContent=ghInfo()}
   catch(e){noFoodSync=false;if(manual)toast('Abgleich fehlgeschlagen: '+e.message);console.log(e)}}
 function ghInfo(){try{const t=+localStorage.getItem('fc-ghat')||0;return t?'Zuletzt abgeglichen: '+new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}catch(e){return''}}
-const APPV='2026.12.12-53';
+const APPV='2026.12.12-54';
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV&&!document.getElementById('updbar')){const b=document.createElement('div');b.id='updbar';b.innerHTML='<span>Neue Version verfügbar</span><button class="sm pri">Jetzt laden</button>';b.querySelector('button').onclick=async()=>{window.__wantReload=true;try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(x=>x.update()))}catch(e){}location.reload()};document.body.appendChild(b)}}catch(e){}}
 function dlg(title,html,btns){const d=document.createElement('div');d.id='dlg';d.innerHTML=`<div class="dbox"><h3>${esc(title)}</h3><div class="sm">${html}</div><div class="dbtn">${btns.map((b,i)=>`<button class="${b.cls||''}" data-di="${i}">${esc(b.l)}</button>`).join('')}</div></div>`;
   document.body.appendChild(d);const close=()=>d.remove();d.addEventListener('click',e=>{if(e.target===d)close()});d.querySelectorAll('[data-di]').forEach(x=>x.onclick=()=>{close();const f=btns[+x.dataset.di].f;f&&f()});return close}
@@ -543,7 +543,7 @@ function exName(id){if(EXN[id])return EXN[id];for(const s of S.sessions)for(cons
 function hist(exId){return S.sessions.filter(s=>s.sets.some(x=>x.ex===exId)).map(s=>({date:s.date,plan:s.planName,reset:(s.resets||[]).includes(exId),sets:s.sets.filter(x=>x.ex===exId).sort((a,b)=>a.s-b.s)}))}
 const e1=(w,r)=>w*(1+r/30);
 function best(sets){return Math.max(...sets.map(x=>e1(x.w,x.r)))}
-function stagn(exId){const h=histR(exId).slice(0,6);if(h.length<5)return false;const a=Math.max(...h.slice(0,3).map(x=>best(x.sets))),b=Math.max(...h.slice(3,6).map(x=>best(x.sets)));return a<=b*1.01}
+function stagn(exId){const h=histR(exId).slice(0,6);if(h.length<5)return false;const td=today();if(!h[2]||dDiff(h[2].date,td)>28)return false;const a=Math.max(...h.slice(0,3).map(x=>best(x.sets))),b=Math.max(...h.slice(3,6).map(x=>best(x.sets)));return a<=b*1.01}
 const step=w=>w<20?1.25:w<70?2.5:5;
 const rnd=w=>Math.round(w/1.25)*1.25;
 /* Vorschlag: Doppelprogression mit Gefühl (RIR). Last steigt, wenn das obere Ende mit Reserve erreicht wurde (ACSM: +2–10 %, wenn 1–2 Wdh. über dem Ziel möglich sind). Deutlich über dem Bereich: neues Gewicht über e1RM (Epley), Ziel unteres Ende +1 bei ~2 RIR. */
@@ -711,7 +711,7 @@ function lastDone(planId){const s=S.sessions.find(x=>x.plan===planId);return s?s
 
 /* ---------- Coach (Claude) ---------- */
 const SYS=`Du bist ein erfahrener, evidenzbasierter Kraft- und Ernährungscoach (Hypertrophie, Doppelprogression, RIR-Steuerung, Energiebilanz). Du sprichst den Nutzer mit "Sie" an, schreibst auf Deutsch, sehr kurz und konkret mit Zahlen (kg × Wdh., kcal, g Protein). Wie ein Coach per Kurznachricht: keine Einleitung, keine Wiederholung der Frage, keine Zusammenfassung am Ende, lieber 3 bis 5 knappe Stichpunkte als lange Absätze. Verwende keine Gedankenstriche. Begründe kurz mit den Daten. Wenn Schmerzen oder Verletzungen erwähnt werden: nicht durch Schmerz trainieren, Übung anpassen und bei anhaltenden Beschwerden ärztlich abklären lassen. Erfinde keine Daten, die nicht unten stehen.`;
-function ctx(full=true){
+function ctx(full=true,only=null){
   const p=S.profile,t=tgt(),L=[];const a=age();const en=energy();const w=weights(),td=today();
   L.push(`Heute: ${fmtDY(td)} (${WD[pd(td).getDay()]}).`);
   L.push(`Profil: ${p.sex==='w'?'weiblich':'männlich'}, Alter ${a??'unbekannt'}, Größe ${p.height||'unbekannt'} cm, Aktivitätsfaktor ${p.activity}, geplante Trainingstage/Woche ${p.days}.`);
@@ -731,8 +731,8 @@ function ctx(full=true){
   if(full){
     L.push('Pläne und Verlauf pro Übung (Datum: kg×Wdh@RIR):');
     for(const pl of Object.values(S.plans).sort((a,b)=>a.order-b.order)){
-      L.push(`# Plan ${pl.name}`);
-      for(const ex of pl.ex){const h=hist(ex.id).slice(0,4);const all=hist(ex.id);const bst=all.length?Math.max(...all.map(x=>best(x.sets))):0;
+      if(only&&!pl.ex.some(x=>only.has(x.id)))continue;L.push(`# Plan ${pl.name}`);
+      for(const ex of pl.ex){if(only&&!only.has(ex.id))continue;const h=hist(ex.id).slice(0,4);const all=hist(ex.id);const bst=all.length?Math.max(...all.map(x=>best(x.sets))):0;
         L.push(`- ${ex.name}${ex.variant?' ('+ex.variant+')':''}: ${ex.sets} Sätze, ${ex.lo}-${ex.hi} Wdh.${stagn(ex.id)?' [STAGNATION]':''}${lastReset(ex.id)?' [Technik-Reset am '+fmtD(lastReset(ex.id))+', Werte davor nicht vergleichbar]':''}${bst?`, bestes e1RM ${n1(bst)} kg`:''}. `+h.map(x=>fmtD(x.date)+': '+x.sets.map(s=>kg(s.w)+'×'+s.r+(s.rir!==''&&s.rir!=null?'@'+s.rir:'')).join(', ')).join(' | '))}
     }
   }
@@ -1304,7 +1304,7 @@ function sessView(id,fresh){const s=S.sessions.find(x=>x.id===id);if(!s)return;c
      const gap=xs=>{const d=S.sessions.filter(x=>x.date<s.date&&x.sets.some(y=>y.ex===xs[0].ex)).map(x=>x.date).sort().pop();return d?dDiff(d,s.date):null};
      const pz=xs=>{const ps=xs.filter(x=>x.p);return ps.length?` (Pause Ø ${mss(Math.round(ps.reduce((a,x)=>a+x.p,0)/ps.length))}, Soll ${mss(ps[0].rest||120)})`:''};
      const exl=Object.values(by).map(xs=>{const g=gap(xs);return xs[0].name+': '+xs.map(x=>kg(x.w)+'×'+x.r+(x.rir!==''&&x.rir!=null?'@'+x.rir:'')).join(', ')+pz(xs)+(g==null?' [erstes Mal]':g>21?` [zuletzt vor ${g} Tagen, Wiedereinstieg]`:'')+((s.resets||[]).includes(xs[0].ex)?' [Technik-Reset]':'')}).join('; ');
-     const prompt=`${SYS}\n\nDATEN:\n${ctx()}\n\nAUFGABE: Bewerte die Einheit "${s.planName}" vom ${fmtDY(s.date)} (Dauer ${s.dur||'?'} min, Volumen ${n0(vol)} kg). Übungen dieser Einheit: ${exl}.${s.note?`\nBEMERKUNG DES NUTZERS ZU DIESER EINHEIT: ${s.note}`:''}\nRegeln: Bewerte und empfiehl NUR die oben genannten Übungen dieser Einheit, keine anderen Übungen aus dem Verlauf. Stagnation nur bei Übungen dieser Einheit, die in den letzten 3 Wochen mindestens zweimal ohne Fortschritt trainiert wurden. Bei Wiedereinstieg oder Technik-Reset keine Stagnation, sondern ein behutsamer Aufbau. Berücksichtige die Bemerkung (z. B. Muskelkater: Volumen prüfen) und überzogene Pausen.\nGliedere: **Fazit** (2 Sätze, bezogen auf das Ziel), **Pro Übung** (Vergleich mit den letzten Malen und konkreter Vorschlag fürs nächste Mal in kg × Wdh.), **Hinweise** (nur wenn nötig: Volumen, Erholung, Pausen). Max. 90 Wörter.`;
+     const prompt=`${SYS}\n\nDATEN:\n${ctx(true,new Set(Object.keys(by)))}\n\nAUFGABE: Bewerte die Einheit "${s.planName}" vom ${fmtDY(s.date)} (Dauer ${s.dur||'?'} min, Volumen ${n0(vol)} kg). Übungen dieser Einheit: ${exl}.${s.note?`\nBEMERKUNG DES NUTZERS ZU DIESER EINHEIT: ${s.note}`:''}\nRegeln: Bewerte und empfiehl NUR die oben genannten Übungen dieser Einheit, keine anderen Übungen aus dem Verlauf. Stagnation nur bei Übungen dieser Einheit, die in den letzten 3 Wochen mindestens zweimal ohne Fortschritt trainiert wurden. Bei Wiedereinstieg oder Technik-Reset keine Stagnation, sondern ein behutsamer Aufbau. Berücksichtige die Bemerkung (z. B. Muskelkater: Volumen prüfen) und überzogene Pausen.\nGliedere: **Fazit** (2 Sätze, bezogen auf das Ziel), **Pro Übung** (Vergleich mit den letzten Malen und konkreter Vorschlag fürs nächste Mal in kg × Wdh.), **Hinweise** (nur wenn nötig: Volumen, Erholung, Pausen). Max. 90 Wörter.`;
      let hid=false;const vh=()=>{if(document.hidden)hid=true};document.addEventListener('visibilitychange',vh);
      let t=await stream(fb,prompt);
      if(!t&&hid){fb.innerHTML='<p class="mute">Bewertung wird fortgesetzt …</p>';if(document.hidden)await new Promise(r=>{const f=()=>{if(!document.hidden){document.removeEventListener('visibilitychange',f);r()}};document.addEventListener('visibilitychange',f)});t=await stream(fb,prompt)}
