@@ -531,7 +531,7 @@ async function syncFoods(manual){const tok=ghTok();if(!tok){if(manual)toast('Bit
     try{localStorage.setItem('fc-ghat',String(Date.now()))}catch(e){}if(manual)toast(changed?'Lebensmittel im Repository gespeichert':'Alles aktuell');const st=$('#ghst');if(st)st.textContent=ghInfo()}
   catch(e){noFoodSync=false;if(manual)toast('Abgleich fehlgeschlagen: '+e.message);console.log(e)}}
 function ghInfo(){try{const t=+localStorage.getItem('fc-ghat')||0;return t?'Zuletzt abgeglichen: '+new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}catch(e){return''}}
-const APPV='2026.12.12-55';
+const APPV='2026.12.12-56';
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV&&!document.getElementById('updbar')){const b=document.createElement('div');b.id='updbar';b.innerHTML='<span>Neue Version verfügbar</span><button class="sm pri">Jetzt laden</button>';b.querySelector('button').onclick=async()=>{window.__wantReload=true;try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(x=>x.update()))}catch(e){}location.reload()};document.body.appendChild(b)}}catch(e){}}
 function dlg(title,html,btns){const d=document.createElement('div');d.id='dlg';d.innerHTML=`<div class="dbox"><h3>${esc(title)}</h3><div class="sm">${html}</div><div class="dbtn">${btns.map((b,i)=>`<button class="${b.cls||''}" data-di="${i}">${esc(b.l)}</button>`).join('')}</div></div>`;
   document.body.appendChild(d);const close=()=>d.remove();d.addEventListener('click',e=>{if(e.target===d)close()});d.querySelectorAll('[data-di]').forEach(x=>x.onclick=()=>{close();const f=btns[+x.dataset.di].f;f&&f()});return close}
@@ -540,7 +540,10 @@ const importSeed=b=>importFile(b);
 /* ---------- Berechnungen ---------- */
 const EXN={};
 function exName(id){if(EXN[id])return EXN[id];for(const s of S.sessions)for(const x of s.sets)if(x.ex===id)return EXN[id]=x.name;return id}
-function hist(exId){return S.sessions.filter(s=>s.sets.some(x=>x.ex===exId)).map(s=>({date:s.date,plan:s.planName,reset:(s.resets||[]).includes(exId),sets:s.sets.filter(x=>x.ex===exId).sort((a,b)=>a.s-b.s)}))}
+const sOrder=s=>s.order||[...new Set(s.sets.map(x=>x.ex))];
+/* Position unter den tatsächlich gemachten Übungen; ausgelassene Übungen verschieben nichts */
+const posInfo=(s,exId)=>{const o=sOrder(s),pos=o.indexOf(exId)+1,pf=s.pord?s.pord.filter(id=>o.includes(id)):null,pp=pf?pf.indexOf(exId)+1:0;return{pos,pp,off:!!(pos&&pp&&pos!==pp)}};
+function hist(exId){return S.sessions.filter(s=>s.sets.some(x=>x.ex===exId)).map(s=>({date:s.date,plan:s.planName,...posInfo(s,exId),reset:(s.resets||[]).includes(exId),sets:s.sets.filter(x=>x.ex===exId).sort((a,b)=>a.s-b.s)}))}
 const e1=(w,r)=>w*(1+r/30);
 function best(sets){return Math.max(...sets.map(x=>e1(x.w,x.r)))}
 function stagn(exId){const h=histR(exId).slice(0,6);if(h.length<5)return false;const td=today();if(!h[2]||dDiff(h[2].date,td)>28)return false;const a=Math.max(...h.slice(0,3).map(x=>best(x.sets))),b=Math.max(...h.slice(3,6).map(x=>best(x.sets)));return a<=b*1.01}
@@ -733,7 +736,7 @@ function ctx(full=true,only=null){
     for(const pl of Object.values(S.plans).sort((a,b)=>a.order-b.order)){
       if(only&&!pl.ex.some(x=>only.has(x.id)))continue;L.push(`# Plan ${pl.name}`);
       for(const ex of pl.ex){if(only&&!only.has(ex.id))continue;const h=hist(ex.id).slice(0,4);const all=hist(ex.id);const bst=all.length?Math.max(...all.map(x=>best(x.sets))):0;
-        L.push(`- ${ex.name}${ex.variant?' ('+ex.variant+')':''}: ${ex.sets} Sätze, ${ex.lo}-${ex.hi} Wdh.${stagn(ex.id)?' [STAGNATION]':''}${lastReset(ex.id)?' [Technik-Reset am '+fmtD(lastReset(ex.id))+', Werte davor nicht vergleichbar]':''}${bst?`, bestes e1RM ${n1(bst)} kg`:''}. `+h.map(x=>fmtD(x.date)+': '+x.sets.map(s=>kg(s.w)+'×'+s.r+(s.rir!==''&&s.rir!=null?'@'+s.rir:'')).join(', ')).join(' | '))}
+        L.push(`- ${ex.name}${ex.variant?' ('+ex.variant+')':''}: ${ex.sets} Sätze, ${ex.lo}-${ex.hi} Wdh.${stagn(ex.id)?' [STAGNATION]':''}${lastReset(ex.id)?' [Technik-Reset am '+fmtD(lastReset(ex.id))+', Werte davor nicht vergleichbar]':''}${bst?`, bestes e1RM ${n1(bst)} kg`:''}. `+h.map(x=>fmtD(x.date)+(x.off?` (als ${x.pos}. statt ${x.pp}.)`:'')+': '+x.sets.map(s=>kg(s.w)+'×'+s.r+(s.rir!==''&&s.rir!=null?'@'+s.rir:'')).join(', ')).join(' | '))}
     }
   }
   return L.join('\n');
@@ -1043,7 +1046,7 @@ function lastReset(exId){const s=S.sessions.find(x=>(x.resets||[]).includes(exId
 function histR(exId){const r=lastReset(exId);return hist(exId).filter(x=>!r||x.date>=r)}
 function histTable(exId,n){const h=hist(exId).slice(0,n);if(!h.length)return'<p class="mute sm">Noch keine Einträge.</p>';const T=isTimed({id:exId});
   const ago=d=>{const k=dDiff(d,today());return k===0?'Heute':k===1?'vor 1 Tag':'vor '+k+' Tagen'};
-  return h.map(x=>`<div class="hs"><div class="hsh"><b>${ago(x.date)}</b><span class="xs mute">${WD[pd(x.date).getDay()]}, ${fmtD(x.date)}${x.plan?' · '+esc(x.plan):''}</span></div>
+  return h.map(x=>`<div class="hs"><div class="hsh"><b>${ago(x.date)}</b><span class="xs mute">${WD[pd(x.date).getDay()]}, ${fmtD(x.date)}${x.plan?' · '+esc(x.plan):''}</span>${x.off?`<span class="pill warn" style="margin-left:auto">als ${x.pos}. statt ${x.pp}.</span>`:''}</div>
    <table class="ht"><thead><tr><th>Satz</th>${T?'':'<th>kg</th>'}<th>${T?'Sek.':'Wdh.'}</th><th>Gefühl</th></tr></thead><tbody>${x.sets.map(s=>`<tr><td>${s.s}</td>${T?'':`<td>${esc(kg(s.w))}</td>`}<td>${esc(s.r)}</td><td>${s.rir===''||s.rir==null?'–':(rirFace(s.rir)[1]+' <span class="xs mute">'+esc(kg(s.rir))+'</span>')}</td></tr>`).join('')}</tbody></table></div>${x.reset?'<div class="rdiv"><span>Technik-Reset</span></div>':''}`).join('')}
 /* Kraftentwicklung */
 function strengthPts(exId,metric,setIdx){const out=[];for(const x of hist(exId).slice().reverse()){let ss=x.sets;if(setIdx)ss=ss.filter(s=>s.s===setIdx);if(!ss.length)continue;
@@ -1230,7 +1233,7 @@ function openEx(i,tabSel){const a=S.active,e=a&&a.ex[i];if(!e)return;let xt=tabS
    const prop=k=>{const v=e.sets[k].w;if(v===''||v==null)return;for(let j=k+1;j<e.sets.length;j++){const t=e.sets[j];if(t.done||(t.w!==''&&!t.wAuto))continue;t.w=v;t.wAuto=true;const ip=el.querySelector(`[data-k="${j}"][data-f="w"]`);if(ip){ip.value=kg(v);ip.classList.remove('sug')}}};
    el.querySelectorAll('input[data-f]').forEach(inp=>inp.onchange=()=>{const k=+inp.dataset.k,s=e.sets[k],f=inp.dataset.f;s[f]=inp.value===''?'':(f==='r'?parseInt(inp.value):num(inp.value));if(s[f]===null||Number.isNaN(s[f]))s[f]='';if(f==='w'){s.wAuto=false;prop(k)}saveActive();chips()});
    el.querySelectorAll('[data-chk]').forEach(b=>b.onclick=()=>{const k=+b.dataset.chk,s=e.sets[k],p=ph(k);
-     if(!s.done){if(s.w==='')s.w=p.w;if(s.r==='')s.r=p.r;if(isTimed(e)&&(s.w===''||s.w==null))s.w=0;if(isTimed(e)&&(s.r===''||s.r==null))s.r=e.lo;if(s.w===''||s.r===''||s.r==null){toast('Gewicht und Wdh. eintragen');return}s.t=Date.now();if(a.lastT&&s.t-a.lastT<20*60e3)s.p=Math.round((s.t-a.lastT)/1000);a.lastT=s.t;
+     if(!s.done){if(s.w==='')s.w=p.w;if(s.r==='')s.r=p.r;if(isTimed(e)&&(s.w===''||s.w==null))s.w=0;if(isTimed(e)&&(s.r===''||s.r==null))s.r=e.lo;if(s.w===''||s.r===''||s.r==null){toast('Gewicht und Wdh. eintragen');return}if(!e.sets.some(x=>x.done)){const pl=S.plans[a.base||a.plan];if(pl&&!pl.temp){const ids=pl.ex.map(x=>x.id),pi=ids.indexOf(e.id);if(pi>0){const open=ids.slice(0,pi).filter(id=>{const y=a.ex.find(z=>z.id===id);return y&&!y.sets.some(q=>q.done)}).map(id=>a.ex.find(z=>z.id===id).name);if(open.length)toast(`Im Plan an Position ${pi+1}, vorher: ${open.slice(0,2).join(', ')}${open.length>2?' …':''}. Reihenfolge wird gespeichert.`)}}}s.t=Date.now();if(a.lastT&&s.t-a.lastT<20*60e3)s.p=Math.round((s.t-a.lastT)/1000);a.lastT=s.t;
        const tr=b.closest('tr');tr.querySelector('[data-f="w"]').value=kg(s.w);const rv=tr.querySelector('.stp[data-f="r"] .sv');if(rv){rv.textContent=s.r;rv.classList.remove('ph')}if(s.rir===''&&p.rir!=null&&p.rir!==''){}s.done=true;b.classList.add('on');tr.classList.add('dn');startRest(e.rest)}
      else{s.done=false;b.classList.remove('on');b.closest('tr').classList.remove('dn')}
      saveActive();chips();tickAll()});
@@ -1290,7 +1293,7 @@ async function finish(){const a=S.active;if(!a)return;const sets=[];
   const id=a.date+'_'+a.plan+(S.sessions.some(x=>x.id===a.date+'_'+a.plan)?'_'+uid():'');
   const exdur={};let prevEnd=a.start;const order=a.ex.filter(e=>e.sets.some(x=>x.done&&x.t)).sort((x,y)=>Math.min(...x.sets.filter(z=>z.t).map(z=>z.t))-Math.min(...y.sets.filter(z=>z.t).map(z=>z.t)));
   for(const e of order){const ts=e.sets.filter(x=>x.done&&x.t).map(x=>x.t);const end=Math.max(...ts);const st=Math.max(prevEnd,Math.min(e.t0||Infinity,Math.min(...ts)-90000));exdur[e.id]=Math.max(30,Math.round((end-st)/1000));prevEnd=end}
-  const sess={id,date:a.date,plan:a.base||a.plan,quick:a.base?a.plan:undefined,planName:a.planName,sets,dur:Math.max(1,Math.round((Date.now()-a.start)/60000)),start:a.start,exdur,resets:a.ex.filter(e=>e.reset).map(e=>e.id),...(a.note&&a.note.trim()?{note:a.note.trim()}:{})};
+  const sess={id,date:a.date,plan:a.base||a.plan,quick:a.base?a.plan:undefined,planName:a.planName,sets,dur:Math.max(1,Math.round((Date.now()-a.start)/60000)),start:a.start,exdur,resets:a.ex.filter(e=>e.reset).map(e=>e.id),order:order.map(e=>e.id),...((p0=>p0&&!p0.temp?{pord:p0.ex.map(x=>x.id)}:{})(S.plans[a.base||a.plan])),...(a.note&&a.note.trim()?{note:a.note.trim()}:{})};
   S.sessions.unshift(sess);put('sessions/'+id,sess);S.active=null;saveActive();try{if(beepNode)beepNode.stop()}catch(e){}
   tickAll();sessView(id,true);
 }
@@ -1306,8 +1309,8 @@ function sessView(id,fresh){const s=S.sessions.find(x=>x.id===id);if(!s)return;c
   el=>{const go=async()=>{const fb=el.querySelector('#fb');
      const gap=xs=>{const d=S.sessions.filter(x=>x.date<s.date&&x.sets.some(y=>y.ex===xs[0].ex)).map(x=>x.date).sort().pop();return d?dDiff(d,s.date):null};
      const pz=xs=>{const ps=xs.filter(x=>x.p);return ps.length?` (Pause Ø ${mss(Math.round(ps.reduce((a,x)=>a+x.p,0)/ps.length))}, Soll ${mss(ps[0].rest||120)})`:''};
-     const exl=Object.values(by).map(xs=>{const g=gap(xs);return xs[0].name+': '+xs.map(x=>kg(x.w)+'×'+x.r+(x.rir!==''&&x.rir!=null?'@'+x.rir:'')).join(', ')+pz(xs)+(g==null?' [erstes Mal]':g>21?` [zuletzt vor ${g} Tagen, Wiedereinstieg]`:'')+((s.resets||[]).includes(xs[0].ex)?' [Technik-Reset]':'')}).join('; ');
-     const prompt=`${SYS}\n\nDATEN:\n${ctx(true,new Set(Object.keys(by)))}\n\nAUFGABE: Bewerte die Einheit "${s.planName}" vom ${fmtDY(s.date)} (Dauer ${s.dur||'?'} min, Volumen ${n0(vol)} kg). Übungen dieser Einheit: ${exl}.${s.note?`\nBEMERKUNG DES NUTZERS ZU DIESER EINHEIT: ${s.note}`:''}\nRegeln: Bewerte und empfiehl NUR die oben genannten Übungen dieser Einheit, keine anderen Übungen aus dem Verlauf. Stagnation nur bei Übungen dieser Einheit, die in den letzten 3 Wochen mindestens zweimal ohne Fortschritt trainiert wurden. Bei Wiedereinstieg oder Technik-Reset keine Stagnation, sondern ein behutsamer Aufbau. Berücksichtige die Bemerkung (z. B. Muskelkater: Volumen prüfen) und überzogene Pausen.\nGliedere: **Fazit** (2 Sätze, bezogen auf das Ziel), **Pro Übung** (Vergleich mit den letzten Malen und konkreter Vorschlag fürs nächste Mal in kg × Wdh.), **Hinweise** (nur wenn nötig: Volumen, Erholung, Pausen). Max. 90 Wörter.`;
+     const exl=Object.values(by).map(xs=>{const g=gap(xs);return xs[0].name+': '+xs.map(x=>kg(x.w)+'×'+x.r+(x.rir!==''&&x.rir!=null?'@'+x.rir:'')).join(', ')+pz(xs)+(g==null?' [erstes Mal]':g>21?` [zuletzt vor ${g} Tagen, Wiedereinstieg]`:'')+((s.resets||[]).includes(xs[0].ex)?' [Technik-Reset]':'')+(()=>{const q=posInfo(s,xs[0].ex);return q.off?` [heute als ${q.pos}. Übung, im Plan ${q.pp}.]`:''})()}).join('; ');
+     const prompt=`${SYS}\n\nDATEN:\n${ctx(true,new Set(Object.keys(by)))}\n\nAUFGABE: Bewerte die Einheit "${s.planName}" vom ${fmtDY(s.date)} (Dauer ${s.dur||'?'} min, Volumen ${n0(vol)} kg). Übungen dieser Einheit: ${exl}.${s.note?`\nBEMERKUNG DES NUTZERS ZU DIESER EINHEIT: ${s.note}`:''}\nRegeln: Bewerte und empfiehl NUR die oben genannten Übungen dieser Einheit, keine anderen Übungen aus dem Verlauf. Stagnation nur bei Übungen dieser Einheit, die in den letzten 3 Wochen mindestens zweimal ohne Fortschritt trainiert wurden. Bei Wiedereinstieg oder Technik-Reset keine Stagnation, sondern ein behutsamer Aufbau. Berücksichtige die Bemerkung (z. B. Muskelkater: Volumen prüfen), überzogene Pausen und eine vom Plan abweichende Reihenfolge (spätere Position bedeutet Vorermüdung, Leistung nicht direkt vergleichbar; weise darauf hin, die Reihenfolge einzuhalten).\nGliedere: **Fazit** (2 Sätze, bezogen auf das Ziel), **Pro Übung** (Vergleich mit den letzten Malen und konkreter Vorschlag fürs nächste Mal in kg × Wdh.), **Hinweise** (nur wenn nötig: Volumen, Erholung, Pausen). Max. 90 Wörter.`;
      let hid=false;const vh=()=>{if(document.hidden)hid=true};document.addEventListener('visibilitychange',vh);
      let t=await stream(fb,prompt);
      if(!t&&hid){fb.innerHTML='<p class="mute">Bewertung wird fortgesetzt …</p>';if(document.hidden)await new Promise(r=>{const f=()=>{if(!document.hidden){document.removeEventListener('visibilitychange',f);r()}};document.addEventListener('visibilitychange',f)});t=await stream(fb,prompt)}
