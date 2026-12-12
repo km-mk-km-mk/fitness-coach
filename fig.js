@@ -286,7 +286,7 @@ const M={
   kh_bench:()=>benchPress({db:1}),kh_fly:()=>benchPress({db:1,fly:1}),kh_row:()=>dbRow(),kh_shp:()=>shoulderPress({db:1}),kh_lat:()=>fly({k:'latdb',sit:false}),
   kh_rear:()=>{const base={cx:100,hy:72,th:16,f:[112,G-4]};return{front:1,st:J=>'',a:{...base,R:{p:[106,104],b:-1}},b:{...base,R:{p:[148,62],b:-1}},mv:J=>D.db(J.Hr)+D.db(J.Hl),arr:'Hr'}},kh_curl:()=>curlStand({}),kh_ham:()=>curlStand({}),kh_conc:()=>concCurl(),kh_inc_curl:()=>inclCurl(),kh_ohtri:()=>ohTri(),
   kh_kick:()=>kick(),kh_lunge:()=>lunge({}),kh_bss:()=>lunge({bss:1}),kh_gob:()=>freeStand('gob','db'),kh_rdl:()=>hinge({}),kh_shrug:()=>shrug({}),kh_calf:()=>calfStand(),
-  kb_fly:()=>fly({k:'cab',sit:false}),kb_lowfly:()=>fly({k:'low',sit:false}),kb_latc:()=>pulldown({v:1}),kb_row:()=>cableRow(),kb_pullo:()=>pullover({}),kb_face:()=>facePull(),
+  kb_fly:()=>fly({k:'cab',sit:false}),kb_lowfly:()=>fly({k:'low',sit:false}),kb_latc:()=>pulldown({v:1}),kb_row:()=>cableRow(),kb_row_b:()=>cableRow(),kb_pullo:()=>pullover({}),kb_face:()=>facePull(),
   kb_lat:()=>fly({k:'cab',sit:false}),kb_curl:()=>curlStand({cab:1}),kb_tri_bar:()=>pushdown({bar:1}),kb_chop:()=>chop({}),kb_pt:()=>hinge({pt:1}),kb_kick:()=>cableKick(),
   kg_pull:()=>pullup({}),kg_dip:()=>dips(),kg_push:()=>pushup(),kg_legr:()=>pullup({leg:1}),kg_plank:()=>plank(),kg_ext:()=>hyper(),kg_rtw:()=>chop({twist:1}),
   st_chest:()=>stretch('chest'),st_lat:()=>stretch('lat'),st_hipf:()=>stretch('hipf'),st_ham:()=>stretch('ham'),st_quad:()=>stretch('quad'),st_calf:()=>stretch('calf'),

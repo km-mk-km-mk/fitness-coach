@@ -361,6 +361,7 @@ const LIBRAW=[
 ['kb_lowfly','Kabel-Fliegende von unten','Kabelzug','Brust','Kabel',10,15,'Rollen unten, Schritt nach vorn.','Arme von unten schräg nach oben zusammenführen.','Betont die obere Brust.'],
 ['kb_latc','Latzug eng','Kabelzug, V-Griff','Rücken','Kabel',8,12,'Knierolle fest, V-Griff.','Griff zur oberen Brust ziehen, langsam hoch.','Brust raus.'],
 ['kb_row','Kabelrudern sitzend','Kabelzug, V-Griff','Rücken','Kabel',8,12,'Füße fest, Knie leicht gebeugt.','Griff zum Bauch ziehen, Schulterblätter zusammen, langsam strecken.','Oberkörper nicht schwingen.'],
+['kb_row_b','Kabelrudern breit','Kabelzug, breite Stange','Rücken','Kabel',8,12,'Füße fest, Knie leicht gebeugt, breite Stange im Obergriff.','Stange zum unteren Brustbein ziehen, Ellbogen nach außen, Schulterblätter zusammen, langsam strecken.','Oberkörper nicht schwingen.'],
 ['kb_pullo','Pullover am Kabel','Kabelzug, Stange oder Seil','Rücken','Kabel',10,12,'Vor dem hohen Kabel stehen, leicht vorgebeugt.','Arme gestreckt im Bogen bis zu den Oberschenkeln ziehen.','Ellbogen leicht gebeugt.'],
 ['kb_face','Face Pulls','Kabelzug, Seil','Schultern','Kabel',12,15,'Seil auf Augenhöhe.','Seil zum Gesicht ziehen, Hände auseinander, Ellbogen hoch.','Schultern nach hinten außen drehen.'],
 ['kb_lat','Kabel-Seitheben','Kabelzug, einarmig','Schultern','Kabel',12,15,'Rolle unten, seitlich zum Turm.','Arm seitlich bis Schulterhöhe führen.','Langsam, kein Schwung.'],
@@ -374,7 +375,7 @@ const LIBRAW=[
 ['kg_dip','Dips','Barren','Trizeps','Körpergewicht',6,12,'Am Barren stützen, Körper leicht vorgeneigt.','Bis etwa 90 Grad im Ellbogen absenken, hochdrücken.','Schultern unten.'],
 ['kg_push','Liegestütze','Körpergewicht','Brust','Körpergewicht',10,20,'Hände etwas breiter als schulterbreit.','Brust bis knapp über den Boden senken, hochdrücken.','Körper bleibt gerade.'],
 ['kg_legr','Beinheben hängend','Klimmzugstange','Bauch','Körpergewicht',8,15,'An der Stange hängen.','Beine bzw. Knie kontrolliert nach oben führen, langsam senken.','Kein Schwung.'],
-['kg_plank','Unterarmstütz','Körpergewicht, Sekunden','Bauch','Körpergewicht',30,60,'Unterarme unter den Schultern, Körper gerade.','Position halten.','Becken nicht absinken lassen.'],
+['kg_plank','Planks','Körpergewicht, Sekunden','Bauch','Körpergewicht',30,60,'Unterarme unter den Schultern, Körper gerade.','Position halten.','Becken nicht absinken lassen.'],
 ['kg_ext','Hyperextensions','Rückenstrecker-Bank','Rücken','Körpergewicht',10,15,'Hüfte auf dem Polster, Füße fixiert.','Oberkörper senken und bis zur neutralen Linie heben.','Nicht überstrecken.'],
 ['kg_rtw','Russian Twist','Körpergewicht oder Gewicht','Bauch','Körpergewicht',12,20,'Sitzend, Oberkörper leicht zurück.','Oberkörper abwechselnd zur Seite drehen.','Rücken gerade.'],
 /* Stretching (Wdh.-Spalte = Sekunden) */
@@ -538,7 +539,7 @@ async function syncFoods(manual){const tok=ghTok();if(!tok){if(manual)toast('Bit
     try{localStorage.setItem('fc-ghat',String(Date.now()))}catch(e){}if(manual)toast(changed?'Lebensmittel im Repository gespeichert':'Alles aktuell');const st=$('#ghst');if(st)st.textContent=ghInfo()}
   catch(e){noFoodSync=false;if(manual)toast('Abgleich fehlgeschlagen: '+e.message);console.log(e)}}
 function ghInfo(){try{const t=+localStorage.getItem('fc-ghat')||0;return t?'Zuletzt abgeglichen: '+new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}catch(e){return''}}
-const APPV='2026.12.12-67';
+const APPV='2026.12.12-68';
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV&&!document.getElementById('updbar')){const b=document.createElement('div');b.id='updbar';b.innerHTML='<span>Neue Version verfügbar</span><button class="sm pri">Jetzt laden</button>';b.querySelector('button').onclick=async()=>{window.__wantReload=true;try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(x=>x.update()))}catch(e){}location.reload()};document.body.appendChild(b)}}catch(e){}}
 function dlg(title,html,btns){const d=document.createElement('div');d.id='dlg';d.innerHTML=`<div class="dbox"><h3>${esc(title)}</h3><div class="sm">${html}</div><div class="dbtn">${btns.map((b,i)=>`<button class="${b.cls||''}" data-di="${i}">${esc(b.l)}</button>`).join('')}</div></div>`;
   document.body.appendChild(d);const close=()=>d.remove();d.addEventListener('click',e=>{if(e.target===d)close()});d.querySelectorAll('[data-di]').forEach(x=>x.onclick=()=>{close();const f=btns[+x.dataset.di].f;f&&f()});return close}
