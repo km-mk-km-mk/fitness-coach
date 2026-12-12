@@ -280,7 +280,7 @@ const M={
   hs_belt:()=>squatMach({belt:1}),hs_ext:()=>legExt({}),hs_kcurl:()=>kneelCurl(),hs_scalf:()=>calfSeat({pl:1}),hs_gbsq:()=>squatMach({pl:1}),hs_curl:()=>preacher({pl:1}),
   hs_dip:()=>dipMach({pl:1}),hs_sel_chest:()=>press({kind:'sel'}),hs_sel_row:()=>row({}),hs_sel_lat:()=>pulldown({}),hs_sel_shp:()=>shoulderPress({kind:'sel'}),
   hs_sel_ext:()=>legExt({}),hs_sel_curl:()=>legCurlSeat(),
-  lh_bench:()=>benchPress({}),lh_incl:()=>benchPress({inc:1}),lh_squat:()=>freeStand('squat'),lh_front:()=>freeStand('front'),lh_dl:()=>freeStand('dl'),lh_rdl:()=>freeStand('rdl'),
+  lh_bench:()=>benchPress({}),lh_incl:()=>benchPress({inc:1}),lh_squat:()=>freeStand('squat'),lh_front:()=>freeStand('front'),lh_dl:()=>freeStand('dl'),lh_rdl:()=>freeStand('rdl'),smith_rdl:()=>freeStand('rdl'),
   lh_row:()=>freeStand('row'),lh_ohp:()=>freeStand('ohp'),lh_hip:()=>hipThrust({bar:1}),lh_curl:()=>curlStand({bar:1}),lh_skull:()=>benchPress({skull:1}),
   smith_sq:()=>freeStand('squat','smith'),smith_bench:()=>benchPress({smith:1}),smith_incl:()=>benchPress({inc:1,smith:1}),
   kh_bench:()=>benchPress({db:1}),kh_fly:()=>benchPress({db:1,fly:1}),kh_row:()=>dbRow(),kh_shp:()=>shoulderPress({db:1}),kh_lat:()=>fly({k:'latdb',sit:false}),
