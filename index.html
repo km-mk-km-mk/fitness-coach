@@ -517,7 +517,7 @@ async function syncFoods(manual){const tok=ghTok();if(!tok){if(manual)toast('Bit
     try{localStorage.setItem('fc-ghat',String(Date.now()))}catch(e){}if(manual)toast(changed?'Lebensmittel im Repository gespeichert':'Alles aktuell');const st=$('#ghst');if(st)st.textContent=ghInfo()}
   catch(e){noFoodSync=false;if(manual)toast('Abgleich fehlgeschlagen: '+e.message);console.log(e)}}
 function ghInfo(){try{const t=+localStorage.getItem('fc-ghat')||0;return t?'Zuletzt abgeglichen: '+new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}catch(e){return''}}
-const APPV='2026.12.12-38';
+const APPV='2026.12.12-39';
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV&&!document.getElementById('updbar')){const b=document.createElement('div');b.id='updbar';b.innerHTML='<span>Neue Version verfügbar</span><button class="sm pri">Jetzt laden</button>';b.querySelector('button').onclick=async()=>{try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(x=>x.update()))}catch(e){}location.reload()};document.body.appendChild(b)}}catch(e){}}
 function dlg(title,html,btns){const d=document.createElement('div');d.id='dlg';d.innerHTML=`<div class="dbox"><h3>${esc(title)}</h3><div class="sm">${html}</div><div class="dbtn">${btns.map((b,i)=>`<button class="${b.cls||''}" data-di="${i}">${esc(b.l)}</button>`).join('')}</div></div>`;
   document.body.appendChild(d);const close=()=>d.remove();d.addEventListener('click',e=>{if(e.target===d)close()});d.querySelectorAll('[data-di]').forEach(x=>x.onclick=()=>{close();const f=btns[+x.dataset.di].f;f&&f()});return close}
@@ -593,14 +593,18 @@ function age(){const b=S.profile.birth;if(!b)return null;const t=new Date(),x=pd
 function energy(){
   const p=S.profile,w=weights(),t=today(),lw=avg7(null,w,t)||(()=>{const k=Object.keys(w).sort();return k.length?w[k[k.length-1]].kg:null})();
   const a=age(),m=p.sex!=='w',hm=+p.height?p.height/100:null;
-  const ss=S.sessions.filter(s=>s.date&&s.date<=t&&dDiff(s.date,t)<28),trained=ss.length>=6;
-  /* Grundumsatz: Mifflin-St Jeor für die Allgemeinbevölkerung; bei Trainierten Ten Haaf & Weijs 2014, laut Metaanalyse (Sports Med 2023) die genaueste Gleichung bei Sportlern */
-  let bmr=null,bmrSrc='';if(lw&&hm&&a){if(trained){bmr=11.936*lw+587.728*hm-8.129*a+191.027*(m?1:0)+29.279;bmrSrc='Ten Haaf'}else{bmr=10*lw+625*hm-5*a+(m?5:-161);bmrSrc='Mifflin-St Jeor'}}
+  const ss=S.sessions.filter(s=>s.date&&s.date<=t&&dDiff(s.date,t)<28);
+  const okD=s=>s.dur>=10&&s.dur<=180,dk=S.sessions.filter(okD).slice(0,10),dflt=dk.length?dk.reduce((a,s)=>a+s.dur,0)/dk.length:60;
+  const trMin=ss.reduce((a,s)=>a+(okD(s)?s.dur:dflt),0),trH=trMin/4/60;
+  /* Grundumsatz: Mifflin-St Jeor für die Allgemeinbevölkerung. Ten Haaf & Weijs 2014 wurde an Freizeitsportlern mit Ø 9 h Training pro Woche entwickelt und war in einer Metaanalyse (Sports Med 2023) bei Sportlern am genauesten.
+     Gewichtung nach Trainingsumfang der letzten 4 Wochen: bis 2 h/Woche Mifflin, ab 5 h/Woche Ten Haaf, dazwischen linear gemischt (pragmatische Annahme, keine Studienvorgabe). */
+  const wT=Math.min(1,Math.max(0,(trH-2)/3));let bmr=null,bmrSrc='';
+  if(lw&&hm&&a){const mf=10*lw+625*hm-5*a+(m?5:-161),th=11.936*lw+587.728*hm-8.129*a+191.027*(m?1:0)+29.279;bmr=wT*th+(1-wT)*mf;bmrSrc=wT>=1?'Ten Haaf':wT<=0?'Mifflin-St Jeor':'Mifflin/Ten Haaf '+n0((1-wT)*100)+':'+n0(wT*100)}
+  const trained=wT>0;
   const tf=bmr?bmr*(+p.activity||1.55):null;
   /* Aktivitätsbasiert: Grundumsatz × 1,2 + Gehen netto 0,5 kcal je kg und km (ACSM-Gehformel), Schrittlänge ≈ 0,415 × Körpergröße + Krafttraining netto 3 kcal je kg und Stunde (Compendium 2024: 3,5 MET) */
   let sc=0,sn=0;for(let i=1;i<=14;i++){const x=S.days[addD(t,-i)];if(x&&x.steps){sc+=x.steps;sn++}}const st=sn>=7?Math.round(sc/sn):0;
-  const okD=s=>s.dur>=10&&s.dur<=180,dk=S.sessions.filter(okD).slice(0,10),dflt=dk.length?dk.reduce((a,s)=>a+s.dur,0)/dk.length:60;
-  const trMin=ss.reduce((a,s)=>a+(okD(s)?s.dur:dflt),0);let brk=null;const stride=hm?hm*(m?0.415:0.413):0.74;
+  let brk=null;const stride=hm?hm*(m?0.415:0.413):0.74;
   if(bmr&&lw&&st){const base=bmr*1.2,sk=Math.max(0,st-2500)*stride*0.0005*lw,tk=trMin/28/60*3*lw;brk={base,st,sk,perWk:ss.length/4,min:ss.length?trMin/ss.length:0,tk,sum:base+sk+tk}}
   const tdee=brk?brk.sum:tf;
   /* Datenbasiert: Gewichtssteigung per Regression über 28 Tage, Energiedichte der Gewichtsänderung nach Forbes/Hall statt pauschal 7.700 kcal/kg */
@@ -1249,7 +1253,7 @@ function rFort(){
 /* Coach */
 /* Info-Erklärungen (Einstellungen) */
 const INFO={
- energy:()=>{const en=energy();return['Energiebedarf',`<p><b>Grundumsatz.</b> Wer in den letzten 4 Wochen mindestens 6-mal trainiert hat, bekommt die Gleichung nach Ten Haaf. Sie war in einer Metaanalyse (Sports Medicine 2023) bei Sportlern am genauesten, Mifflin-St Jeor unterschätzt Trainierte. Sonst gilt Mifflin-St Jeor.</p>
+ energy:()=>{const en=energy();return['Energiebedarf',`<p><b>Grundumsatz.</b> Mifflin-St Jeor gilt für die Allgemeinbevölkerung und unterschätzt Trainierte. Die Gleichung nach Ten Haaf war in einer Metaanalyse (Sports Medicine 2023) bei Sportlern am genauesten, wurde aber an Freizeitsportlern mit im Schnitt 9 Stunden Training pro Woche entwickelt. Die App mischt deshalb nach Ihrem Trainingsumfang der letzten 4 Wochen: bis 2 Stunden pro Woche Mifflin, ab 5 Stunden Ten Haaf, dazwischen anteilig. Diese Abstufung ist eine pragmatische Annahme. Nach 2 bis 4 Wochen zählt ohnehin vor allem der Bedarf aus Ihren Daten.${en.bmrSrc?` Bei Ihnen: ${en.bmrSrc}.`:''}</p>
   <p><b>Bedarf geschätzt.</b> Grundumsatz × 1,2 für den Alltag, plus Gehen über 2.500 Schritte (netto 0,5 kcal je kg und km, ACSM), plus Ihre echten Trainings der letzten 4 Wochen (netto 3 kcal je kg und Stunde, Compendium of Physical Activities 2024). Ohne Schritte gilt der Aktivitätsfaktor aus Ihrem Profil. Formeln liegen beim Einzelnen oft 10 bis 15 % daneben.</p>
   <p><b>Bedarf aus Ihren Daten.</b> Ø gegessene Kalorien der letzten 28 Tage minus gespeicherte Energie. Die Gewichtsveränderung kommt aus einer Regression über alle Wiegungen, damit Wasserschwankungen weniger stören.</p>
   <p><b>Wie viel Energie steckt in 1 kg?</b> 1 kg Fettgewebe enthält etwa 7.700 kcal. Eine Zu- oder Abnahme besteht aber nie nur aus Fett, sondern auch aus Magermasse mit nur etwa 1.800 kcal pro kg. Bei schlanken Menschen ist dieser Anteil groß, deshalb enthält 1 kg Körpergewicht bei 15 % KFA im Schnitt nur etwa 5.900 kcal (Hall 2008, Forbes-Modell). Die 7.700 kcal passen erst bei mehr als etwa 30 kg Fettmasse.${en.rho?` Bei Ihnen: ${n0(en.rho)} kcal pro kg${en.kfaAssumed?', KFA geschätzt':''}.`:''}</p>
