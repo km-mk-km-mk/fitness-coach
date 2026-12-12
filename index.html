@@ -573,13 +573,16 @@ const INC={ /* Hammer Strength Select (Drop-Down-Zusatzgewicht 2 × 2,5 kg) */ b
   /* Hammer Strength Plate Loaded: 1,25-kg-Scheibe je Seite */ bp:2.5,wade:2.5,rud_b:2.5,hip:2.5,
   /* Life Fitness Dual Adjustable Pulley, Übersetzung 4:1 */ tri_s:1.25,tri_o:1.25,cr_k:1.25,hamc:1.25,kb_kick:1.25,
   /* Hammer Strength Dual Pulldown/Row, Life Fitness Leg Press, Multipresse, Kurzhantel */ kb_row:2.5,kb_row_b:2.5,lf_lp:2.5,smith_rdl:2.5,sbd:2.5};
-function exInc(id){const o=S.profile&&S.profile.inc&&+S.profile.inc[id];if(o>0)return o;if(INC[id])return INC[id];
-  const e=LIBM[id]||{};const v=((e.variant||'')+' '+(e.eq||'')+' '+id).toLowerCase();let def=null;
-  if(/kabel|^kb_|^tri_s|^tri_o|^hamc|^cr_k/.test(v))def=null;else if(/plate|langhantel|multipresse|^lh_|^smith|kurzhantel|maschine|life fitness|hammer strength|^lf_|^hs_/.test(v))def=2.5;
-  const ws=[...new Set(S.sessions.flatMap(x=>x.sets.filter(y=>sameEx(y.ex,id)).map(y=>+y.w)).filter(w=>w>0))].sort((a,b)=>a-b);
-  const c={};for(let i=1;i<ws.length;i++){const d=Math.round((ws[i]-ws[i-1])*100)/100;if(d>=1&&d<=10)c[d]=(c[d]||0)+1}
-  const lr=Object.entries(c).sort((x,y)=>y[1]-x[1]||x[0]-y[0])[0];const learned=lr&&lr[1]>=2?+lr[0]:null;
-  return def&&learned?Math.min(def,learned):def||learned||2.5}
+function histInc(id){const ws=S.sessions.flatMap(x=>x.sets.filter(y=>sameEx(y.ex,id)).map(y=>+y.w)).filter(w=>w>0);if(new Set(ws).size<4)return null;
+  const cnt={};for(const w of ws)cnt[w]=(cnt[w]||0)+1;const base=+Object.entries(cnt).sort((x,y)=>y[1]-x[1])[0][0];
+  for(const c of [10,7.5,5,3.75,2.5,2,1.25,1]){const on=ws.filter(w=>{const q=(w-base)/c;return Math.abs(q-Math.round(q))<1e-6}).length;if(on>=.9*ws.length)return c}return null}
+/* Steckgewicht und Kabel: das Raster aus der eigenen Historie gilt (zeigt, was der Stapel hergibt).
+   Scheiben, Langhantel, Multipresse, Kurzhantel: höchstens 2,5 kg, feiner nur wenn die Historie es zeigt. */
+function exInc(id){const o=S.profile&&S.profile.inc&&+S.profile.inc[id];if(o>0)return o;
+  const e=LIBM[id]||{};const v=((e.variant||'')+' '+(e.eq||'')+' '+id).toLowerCase();const h=histInc(id);
+  const free=['bp','wade','rud_b','hip','smith_rdl','sbd'].includes(id)||/plate|langhantel|multipresse|kurzhantel|^lh_|^kh_|^smith/.test(v);
+  if(free)return h?Math.min(h,INC[id]||2.5):(INC[id]||2.5);
+  return h||INC[id]||(/kabel|^kb_/.test(v)?1.25:2.5)}
 /* Vorschlag je Satz: RIR-gesteuerte Doppelprogression (Helms u. a.). Limit/schwer: Wdh. festigen. Gut: +1 Wdh.
    Leicht: eine Gewichtsstufe mehr. Deutlich über dem Bereich: neues Gewicht über e1RM (Epley) für die Bereichsmitte. */
 function suggest(ex){
