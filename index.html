@@ -531,7 +531,7 @@ async function syncFoods(manual){const tok=ghTok();if(!tok){if(manual)toast('Bit
     try{localStorage.setItem('fc-ghat',String(Date.now()))}catch(e){}if(manual)toast(changed?'Lebensmittel im Repository gespeichert':'Alles aktuell');const st=$('#ghst');if(st)st.textContent=ghInfo()}
   catch(e){noFoodSync=false;if(manual)toast('Abgleich fehlgeschlagen: '+e.message);console.log(e)}}
 function ghInfo(){try{const t=+localStorage.getItem('fc-ghat')||0;return t?'Zuletzt abgeglichen: '+new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}catch(e){return''}}
-const APPV='2026.12.12-56';
+const APPV='2026.12.12-57';
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV&&!document.getElementById('updbar')){const b=document.createElement('div');b.id='updbar';b.innerHTML='<span>Neue Version verfügbar</span><button class="sm pri">Jetzt laden</button>';b.querySelector('button').onclick=async()=>{window.__wantReload=true;try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(x=>x.update()))}catch(e){}location.reload()};document.body.appendChild(b)}}catch(e){}}
 function dlg(title,html,btns){const d=document.createElement('div');d.id='dlg';d.innerHTML=`<div class="dbox"><h3>${esc(title)}</h3><div class="sm">${html}</div><div class="dbtn">${btns.map((b,i)=>`<button class="${b.cls||''}" data-di="${i}">${esc(b.l)}</button>`).join('')}</div></div>`;
   document.body.appendChild(d);const close=()=>d.remove();d.addEventListener('click',e=>{if(e.target===d)close()});d.querySelectorAll('[data-di]').forEach(x=>x.onclick=()=>{close();const f=btns[+x.dataset.di].f;f&&f()});return close}
@@ -542,8 +542,10 @@ const EXN={};
 function exName(id){if(EXN[id])return EXN[id];for(const s of S.sessions)for(const x of s.sets)if(x.ex===id)return EXN[id]=x.name;return id}
 const sOrder=s=>s.order||[...new Set(s.sets.map(x=>x.ex))];
 /* Position unter den tatsächlich gemachten Übungen; ausgelassene Übungen verschieben nichts */
-const posInfo=(s,exId)=>{const o=sOrder(s),pos=o.indexOf(exId)+1,pf=s.pord?s.pord.filter(id=>o.includes(id)):null,pp=pf?pf.indexOf(exId)+1:0;return{pos,pp,off:!!(pos&&pp&&pos!==pp)}};
-function hist(exId){return S.sessions.filter(s=>s.sets.some(x=>x.ex===exId)).map(s=>({date:s.date,plan:s.planName,...posInfo(s,exId),reset:(s.resets||[]).includes(exId),sets:s.sets.filter(x=>x.ex===exId).sort((a,b)=>a.s-b.s)}))}
+const posInfo=(s,exId)=>{const o=sOrder(s);if(!o.includes(exId)&&SAMEX[exId]&&o.includes(SAMEX[exId]))exId=SAMEX[exId];const pos=o.indexOf(exId)+1;const pf=s.pord?s.pord.filter(id=>o.includes(id)):null,pp=pf?pf.indexOf(exId)+1:0;return{pos,pp,off:!!(pos&&pp&&pos!==pp)}};
+/* Gleiche Maschine unter zwei IDs: Verlauf und Notizen werden zusammengeführt */
+const SAMEX={seit_g:'seit',seit:'seit_g'};const sameEx=(a,b)=>a===b||SAMEX[a]===b;
+function hist(exId){return S.sessions.filter(s=>s.sets.some(x=>sameEx(x.ex,exId))).map(s=>({date:s.date,plan:s.planName,...posInfo(s,exId),reset:(s.resets||[]).includes(exId),sets:s.sets.filter(x=>sameEx(x.ex,exId)).sort((a,b)=>a.s-b.s)}))}
 const e1=(w,r)=>w*(1+r/30);
 function best(sets){return Math.max(...sets.map(x=>e1(x.w,x.r)))}
 function stagn(exId){const h=histR(exId).slice(0,6);if(h.length<5)return false;const td=today();if(!h[2]||dDiff(h[2].date,td)>28)return false;const a=Math.max(...h.slice(0,3).map(x=>best(x.sets))),b=Math.max(...h.slice(3,6).map(x=>best(x.sets)));return a<=b*1.01}
@@ -1278,7 +1280,7 @@ function tickAll(){const a=S.active;document.querySelectorAll('[data-sw]').forEa
   if(a&&a.restEnd&&!run&&a.restNote!==a.restEnd){a.restNote=a.restEnd;toast('Pause vorbei');try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}}}
 setInterval(tickAll,500);
 const fmtNote=d=>d===today()?'Heute':pd(d).toLocaleDateString('de-DE',{day:'2-digit',month:'short'})+' (−'+dDiff(d,today())+' T)';
-function notesTab(box,e){const n=(S.notes[e.id]?.items)||[];const td=n.find(x=>x.date===today());
+function notesTab(box,e){const n=[...((S.notes[e.id]?.items)||[]),...((SAMEX[e.id]&&S.notes[SAMEX[e.id]]?.items)||[])].sort((a,b)=>b.date.localeCompare(a.date));const td=n.find(x=>x.date===today());
   box.innerHTML=`<label class="f" for="ntd">Notiz für dieses Training</label><textarea id="ntd" placeholder="z. B. Sitz 4, Griff etwas tiefer">${esc(td?td.text:'')}</textarea><h3 style="margin-top:14px">Alle Notizen</h3>${n.filter(x=>x.date!==today()).map(x=>`<div class="note"><div class="xs mute">${esc(fmtNote(x.date))}</div><div>${esc(x.text)}</div></div>`).join('')||'<p class="mute sm">Keine älteren Notizen.</p>'}`;
   box.querySelector('#ntd').onchange=ev=>{const t=ev.target.value.trim();const doc=S.notes[e.id]||{id:e.id,items:[]};doc.items=(doc.items||[]).filter(x=>x.date!==today());if(t)doc.items.unshift({date:today(),text:t});S.notes[e.id]=doc;put('notes/'+e.id,doc);toast('Notiz gespeichert')}}
 async function addNote(exId,t){const n=S.notes[exId]||{id:exId,items:[]};n.items=[{date:today(),text:t},...(n.items||[])].slice(0,60);S.notes[exId]=n;await put('notes/'+exId,n);toast('Notiz gespeichert')}
