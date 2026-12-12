@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Fitness-Coach</title>
-<meta name="theme-color" content="#09090a">
+<meta name="theme-color" content="#f1f2f1" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#09090a" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -42,7 +42,7 @@ textarea{min-height:90px;resize:vertical}
 .stick{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;background:var(--bg);padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
 .sugg{background:var(--card);border-radius:12px;padding:8px 12px;margin:8px 0 10px;font-size:14px;color:var(--acc)}
 .sets tr.dn input{color:var(--acc);font-weight:700}
-.sets tr.dn td:not(:last-child){opacity:.45}.sets tr.dn .chk.on{opacity:1}.chk:not(.on){background:transparent;border:1.5px solid var(--line);color:var(--mute)}.sets input::placeholder{color:var(--mute);opacity:.75}
+.sets tr.dn td{opacity:.42}.chk.cur:not(.on){background:var(--acc);color:var(--accink);border-color:var(--acc)}.chk:not(.on){background:transparent;border:1.5px solid var(--line);color:var(--mute)}.sets input::placeholder{color:var(--mute);opacity:.75}
 .chips{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0}.chips button{min-height:34px}.chips button.on{background:var(--acc);color:var(--accink)}
 .tbtn{background:var(--card2);font-variant-numeric:tabular-nums}.tbtn.on{background:var(--acc);color:var(--accink)}
 .disc{background:color-mix(in srgb,var(--bad) 14%,var(--card2));color:var(--bad)}
@@ -531,7 +531,7 @@ async function syncFoods(manual){const tok=ghTok();if(!tok){if(manual)toast('Bit
     try{localStorage.setItem('fc-ghat',String(Date.now()))}catch(e){}if(manual)toast(changed?'Lebensmittel im Repository gespeichert':'Alles aktuell');const st=$('#ghst');if(st)st.textContent=ghInfo()}
   catch(e){noFoodSync=false;if(manual)toast('Abgleich fehlgeschlagen: '+e.message);console.log(e)}}
 function ghInfo(){try{const t=+localStorage.getItem('fc-ghat')||0;return t?'Zuletzt abgeglichen: '+new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}catch(e){return''}}
-const APPV='2026.12.12-54';
+const APPV='2026.12.12-55';
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV&&!document.getElementById('updbar')){const b=document.createElement('div');b.id='updbar';b.innerHTML='<span>Neue Version verfügbar</span><button class="sm pri">Jetzt laden</button>';b.querySelector('button').onclick=async()=>{window.__wantReload=true;try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(x=>x.update()))}catch(e){}location.reload()};document.body.appendChild(b)}}catch(e){}}
 function dlg(title,html,btns){const d=document.createElement('div');d.id='dlg';d.innerHTML=`<div class="dbox"><h3>${esc(title)}</h3><div class="sm">${html}</div><div class="dbtn">${btns.map((b,i)=>`<button class="${b.cls||''}" data-di="${i}">${esc(b.l)}</button>`).join('')}</div></div>`;
   document.body.appendChild(d);const close=()=>d.remove();d.addEventListener('click',e=>{if(e.target===d)close()});d.querySelectorAll('[data-di]').forEach(x=>x.onclick=()=>{close();const f=btns[+x.dataset.di].f;f&&f()});return close}
@@ -1246,6 +1246,9 @@ function openEx(i,tabSel){const a=S.active,e=a&&a.ex[i];if(!e)return;let xt=tabS
      else if(xt==='notes')notesTab(box,e);else if(xt==='guide')guideTab(box,e);else if(xt==='tech')techCheck(e,box);else if(xt==='swap')swapEx(i,box);
      else if(xt==='stat')strengthCard(box,e.id,true)};
    el.querySelectorAll('[data-xt]').forEach(b=>b.onclick=()=>{xt=b.dataset.xt;tabs()});
+   const cur=k=>{const rows=e.sets;let t=k!=null&&rows[k]&&!rows[k].done?k:rows.findIndex(x=>!x.done);el.querySelectorAll('.chk').forEach(b=>b.classList.toggle('cur',+b.dataset.chk===t))};
+   el.querySelectorAll('tr[data-row]').forEach(tr=>tr.addEventListener('pointerdown',()=>cur(+tr.dataset.row),true));el.querySelectorAll('tr[data-row] input').forEach(i=>i.addEventListener('focus',()=>cur(+i.closest('tr').dataset.row)));
+   el.querySelectorAll('[data-chk]').forEach(b=>b.addEventListener('click',()=>setTimeout(()=>cur(),0)));cur();
    tabs();chips()},true,true);
 }
 const OT_MAX=15*60e3;const restOver=()=>{const a=S.active;return a&&a.restEnd&&Date.now()>=a.restEnd&&Date.now()-a.restEnd<OT_MAX?Math.floor((Date.now()-a.restEnd)/1000):null};
@@ -1567,8 +1570,10 @@ function pdate(t){t=String(t||'').trim();let m=t.match(/(\d{4})-(\d{1,2})-(\d{1,
   m=t.match(/([A-Za-zÄÖÜäöü]{3})[a-zäöü.]*\s+(\d{1,2}),?\s+(\d{4})/);if(m&&MO[m[1].toLowerCase()])return m[3]+'-'+z2(MO[m[1].toLowerCase()])+'-'+z2(m[2]);
   m=t.match(/(\d{1,2})\.?\s+([A-Za-zÄÖÜäöü]{3})[a-zäöü.]*\s+(\d{4})/);if(m&&MO[m[2].toLowerCase()])return m[3]+'-'+z2(MO[m[2].toLowerCase()])+'-'+z2(m[1]);
   return null}
-async function wpaste(txt,opt={}){const L=(typeof txt==='string'?txt:($('#wpaste')?$('#wpaste').value:'')).split(/\n/);const ch={};let n=0,bad=0,chg=0,nbf=0;const stepDays=new Set(),stepAcc={},kh={},hx={};
+async function wpaste(txt,opt={}){const L=(typeof txt==='string'?txt:($('#wpaste')?$('#wpaste').value:'')).split(/\n/);const ch={};let n=0,bad=0,chg=0,nbf=0;const stepDays=new Set(),stepAcc={},kh={},hx={},hs={},hn=[];
   for(const l of L){if(!l.trim())continue;const p=l.split(/[;\t|]/).map(x=>x.trim()).filter(x=>x!=='');let d=null,k=null,bf=null;
+    if(p.length>=5&&/^satz$/i.test(p[1])){const dd=pdate(p[0]),w=num(p[3]),r=parseInt(p[4]);if(!dd||w==null||!r){bad++;continue}const k=dd+'|'+p[2].trim();(hs[k]=hs[k]||[]).push({w,r,rir:p[5]!=null&&p[5]!==''?num(p[5]):''});nbf++;continue}
+    if(p.length>=4&&/^notiz$/i.test(p[1])){const dd=pdate(p[0]);if(!dd){bad++;continue}hn.push({d:dd,ex:p[2].trim(),t:p.slice(3).join(';').trim()});nbf++;continue}
     if(p.length>=3&&/^(kalorien|kcal|energie|energy|dietary ?energy)/i.test(p[1])){const dd=pdate(p[0]),v=num(String(p[2]).replace(/\./g,''));if(!dd||!v||v<500){bad++;continue}(kh[dd.slice(0,7)]=kh[dd.slice(0,7)]||{})[dd]=Math.round(v);nbf++;continue}
     if(p.length>=3&&/(rest|ruhe)/i.test(p[1])&&/(heart|herz|puls)/i.test(p[1])){const dd=pdate(p[0]),v=num(p[2]);if(!dd||!v||v<25||v>120){bad++;continue}(hx[dd]=hx[dd]||{}).rhr=Math.round(v);nbf++;continue}
     if(p.length>=3&&/(vo2|cardio.?fitness)/i.test(p[1])){const dd=pdate(p[0]),v=num(p[2]);if(!dd||!v||v<10||v>90){bad++;continue}(hx[dd]=hx[dd]||{}).vo2=Math.round(v*10)/10;nbf++;continue}
@@ -1585,6 +1590,11 @@ async function wpaste(txt,opt={}){const L=(typeof txt==='string'?txt:($('#wpaste
     const kk=Math.round(k*10)/10,mo=d.slice(0,7),old=(ch[mo]&&ch[mo][d])||(S.wmon[mo]&&S.wmon[mo].d&&S.wmon[mo].d[d]);if(!old||old.kg!==kk)chg++;
     (ch[mo]=ch[mo]||{})[d]={kg:kk,bf:bf||(old&&old.bf)||null};n++}
   for(const[m,d]of Object.entries(ch)){const doc=S.wmon[m]||{id:m,d:{}};doc.d={...doc.d,...d};S.wmon[m]=doc;await put('wmon/'+m,doc)}
+  for(const[k,xs]of Object.entries(hs)){const[d,ex]=k.split('|');const nm=(LIBRAW.find(x=>x[0]===ex)||[])[1]||exName(ex);
+    const cands=S.sessions.filter(x=>x.date===d);const ss=cands.find(x=>S.plans[x.plan]&&S.plans[x.plan].ex.some(y=>y.id===ex))||cands[0];
+    const sess=ss?JSON.parse(JSON.stringify(ss)):{id:d+'_nach',date:d,plan:'nach',planName:'Nachgetragen',sets:[]};
+    sess.sets=sess.sets.filter(x=>x.ex!==ex).concat(xs.map((x,i)=>({ex,name:nm,s:i+1,w:x.w,r:x.r,rir:x.rir})));applyLocal('sessions/'+sess.id,sess);await put('sessions/'+sess.id,sess);chg+=xs.length}
+  for(const n of hn){const doc=S.notes[n.ex]||{id:n.ex,items:[]};if(!doc.items.some(x=>x.date===n.d&&x.text===n.t)){doc.items.push({date:n.d,text:n.t});doc.items.sort((a,b)=>b.date.localeCompare(a.date));S.notes[n.ex]=doc;await put('notes/'+n.ex,doc);chg++}}
   for(const[m,dd]of Object.entries(kh)){const doc=S.hmon[m]||{id:m,d:{}};for(const[d,v]of Object.entries(dd)){if(!doc.d[d]||doc.d[d].kcal!==v)chg++;doc.d[d]={...(doc.d[d]||{}),kcal:v}}S.hmon[m]=doc;await put('hmon/'+m,doc)}
   for(const dd of stepDays){const x=S.days[dd]||{id:dd,ents:[]};if(x.steps!==stepAcc[dd])chg++;x.steps=stepAcc[dd];S.days[dd]=x;await saveDay(dd)}
   for(const[dd,v]of Object.entries(hx)){const x=S.days[dd]||{id:dd,ents:[]};if(v.rhr&&x.rhr!==v.rhr){x.rhr=v.rhr;chg++}if(v.vo2&&x.vo2!==v.vo2){x.vo2=v.vo2;chg++}
