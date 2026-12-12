@@ -545,7 +545,7 @@ async function syncFoods(manual){const tok=ghTok();if(!tok){if(manual)toast('Bit
     try{localStorage.setItem('fc-ghat',String(Date.now()))}catch(e){}if(manual)toast(changed?'Lebensmittel im Repository gespeichert':'Alles aktuell');const st=$('#ghst');if(st)st.textContent=ghInfo()}
   catch(e){noFoodSync=false;if(manual)toast('Abgleich fehlgeschlagen: '+e.message);console.log(e)}}
 function ghInfo(){try{const t=+localStorage.getItem('fc-ghat')||0;return t?'Zuletzt abgeglichen: '+new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}catch(e){return''}}
-const APPV='2026.12.13-81';
+const APPV='2026.12.13-82';
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV&&!document.getElementById('updbar')){const b=document.createElement('div');b.id='updbar';b.innerHTML='<span>Neue Version verfügbar</span><button class="sm pri">Jetzt laden</button>';b.querySelector('button').onclick=async()=>{window.__wantReload=true;try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(x=>x.update()))}catch(e){}location.reload()};document.body.appendChild(b)}}catch(e){}}
 function dlg(title,html,btns){const d=document.createElement('div');d.id='dlg';d.innerHTML=`<div class="dbox"><h3>${esc(title)}</h3><div class="sm">${html}</div><div class="dbtn">${btns.map((b,i)=>`<button class="${b.cls||''}" data-di="${i}">${esc(b.l)}</button>`).join('')}</div></div>`;
   document.body.appendChild(d);const close=()=>d.remove();d.addEventListener('click',e=>{if(e.target===d)close()});d.querySelectorAll('[data-di]').forEach(x=>x.onclick=()=>{close();const f=btns[+x.dataset.di].f;f&&f()});return close}
@@ -583,21 +583,30 @@ function exInc(id){const o=S.profile&&S.profile.inc&&+S.profile.inc[id];if(o>0)r
   const free=['bp','wade','rud_b','hip','smith_rdl','sbd'].includes(id)||/plate|langhantel|multipresse|kurzhantel|^lh_|^kh_|^smith/.test(v);
   if(free)return h?Math.min(h,INC[id]||2.5):(INC[id]||2.5);
   return h||INC[id]||(/kabel|^kb_/.test(v)?1.25:2.5)}
-/* Vorschlag je Satz: RIR-gesteuerte Doppelprogression (Helms u. a.). Limit/schwer: Wdh. festigen. Gut: +1 Wdh.
-   Leicht: eine Gewichtsstufe mehr. Deutlich über dem Bereich: neues Gewicht über e1RM (Epley) für die Bereichsmitte. */
+/* Vorschlag je Satz (Doppelprogression, über Reserve-Wiederholungen gesteuert):
+   - Fortschritt kommt erst über Wiederholungen, dann über Gewicht. Gesteigert wird, sobald das obere Ende des Bereichs erreicht ist,
+     auch wenn der Satz am Limit war; das neue Gewicht liegt eine Stufe höher, die Ziel-Wdh. werden über das e1RM (Epley, inkl. Reserve) geschätzt.
+   - Limit/schwer im oder unter dem Bereich: Gewicht und Wdh. halten. Ein einzelner schwacher Satz ist Tagesform; leichter erst,
+     wenn derselbe Satz zweimal hintereinander am Limit unter dem Bereich lag.
+   - gut: +1 Wdh. leicht (3+ Reserve): eine Gewichtsstufe mehr.
+   - Deutlich über dem Bereich (2+ Wdh.): Gewicht über e1RM für die Bereichsmitte mit ~1 Wdh. Reserve.
+   - Nach Pausen: Kraft bleibt etwa 3–4 Wochen weitgehend erhalten; danach 90 %, ab 8 Wochen 80 % zum Wiedereinstieg. */
 function suggest(ex){
   const h=histR(ex.id);if(!h.length)return{sets:[],txt:'',lines:[]};
-  const last=h[0],gap=dDiff(last.date,today());const out=[],lines=[];const T=isTimed(ex),lo=ex.lo,hi=ex.hi,inc=exInc(ex.id);
+  const last=h[0],prev=h[1],gap=dDiff(last.date,today());const out=[],lines=[];const T=isTimed(ex),lo=ex.lo,hi=ex.hi,inc=exInc(ex.id);
   const r2=x=>Math.round(x*100)/100,up=w=>r2(w+inc),dn=w=>Math.max(0,r2(w-inc)),snap=(w,b)=>r2(b+Math.floor((w-b)/inc+1e-6)*inc);
+  const pred=(w,r,R,nw)=>{const e1=w*(1+(r+(R??1))/30);return Math.max(lo,Math.min(hi,Math.floor(30*(e1/nw-1))-1))};
   for(let i=0;i<ex.sets;i++){const l=last.sets[Math.min(i,last.sets.length-1)];let w=+l.w,r=+l.r,why='';const R=l.rir===''||l.rir==null?null:+l.rir;
+    const pl=prev&&prev.sets[Math.min(i,prev.sets.length-1)],pR=pl&&pl.rir!==''&&pl.rir!=null?+pl.rir:null;
     if(T){if(!(r>=10)){r='';why=''}else if(gap>28)why='Nach der Pause: Zeit halten';else if(R===0||R===1)why='War '+(R?'schwer':'am Limit')+': Zeit halten';else{r=r+5;why='+5 Sek.'}}
-    else if(gap>28){w=snap(w*.85,w);r=lo;why='Nach '+gap+' Tagen Pause: etwa 85 %'}
-    else if(r>=hi+2){const e1=w*(1+r/30),tr=Math.round((lo+hi)/2);let nw=snap(e1/(1+tr/30),w);if(nw<=w)nw=up(w);w=nw;r=lo;why=l.r+' Wdh. über dem Bereich: mehr Gewicht, Ziel '+lo+'–'+hi}
-    else if(R===0||R===1){if(R===0&&r<lo){w=dn(w);r=lo;why='Am Limit unter '+lo+' Wdh.: eine Stufe leichter'}else why='War '+(R?'schwer':'am Limit')+': gleiche Wdh. sauber schaffen'}
-    else if(R===3){w=up(w);r=Math.min(r,hi);why='War leicht: eine Stufe mehr (+'+kg(inc)+' kg)'}
-    else if(r>=hi){w=up(w);r=lo;why='Oberes Ende erreicht: +'+kg(inc)+' kg'}
-    else if(r<lo){r=lo;why='Ziel '+lo+' Wdh.'}
-    else{r=r+1;why=R===2?'War gut: eine Wdh. mehr':'Eine Wdh. mehr'}
+    else if(gap>56){w=snap(w*.8,w);r=lo;why='Nach '+Math.round(gap/7)+' Wochen Pause: etwa 80 %'}
+    else if(gap>28){w=snap(w*.9,w);r=lo;why='Nach '+Math.round(gap/7)+' Wochen Pause: etwa 90 %'}
+    else if(r>=hi+2){const e1=w*(1+(r+(R??1))/30),tr=Math.round((lo+hi)/2);let nw=snap(e1/(1+(tr+1)/30),w);if(nw<=w)nw=up(w);r=pred(w,r,R,nw);w=nw;why=l.r+' Wdh. über dem Bereich: mehr Gewicht, Ziel '+lo+'–'+hi}
+    else if(r>=hi){const nw=up(w);r=pred(w,r,R,nw);w=nw;why='Oberes Ende erreicht: +'+kg(inc)+' kg'}
+    else if(R===3){const nw=up(w);r=Math.max(lo,Math.min(r,pred(w,r,R,nw)));w=nw;why='War leicht: eine Stufe mehr (+'+kg(inc)+' kg)'}
+    else if(R===2){r=Math.max(lo,r+1);why='War gut: eine Wdh. mehr'}
+    else if(R===0||R===1){if(r<lo&&pl&&+pl.r<lo&&+pl.w>=w&&(pR===0||pR===1)){w=dn(w);r=lo;why='Zweimal am Limit unter '+lo+' Wdh.: eine Stufe leichter'}else why=(R?'War schwer':'War am Limit')+': Gewicht und Wdh. halten'}
+    else{r=r<lo?r+1:r+1;why='Eine Wdh. mehr'}
     out.push({w,r,rir:''});lines.push({k:i+1,w,r,lw:+l.w,lr:+l.r,lrir:R,why})}
   return{sets:out,txt:'',lines,last,gap};
 }
