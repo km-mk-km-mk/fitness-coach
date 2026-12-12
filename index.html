@@ -148,7 +148,7 @@ main{max-width:760px;margin:0 auto;padding:0 16px}
 .ring svg{width:150px;height:150px}
 .bar{height:8px;border-radius:9px;background:var(--card2);overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);border-radius:9px}
 .bar.over i{background:var(--warn)}
-.meal{border-top:1px solid var(--line);padding:10px 0}.meal:first-child{border-top:0}
+.meal{border-top:1px solid var(--line);padding:10px 0}.meal:first-child{border-top:0}.mhd{cursor:pointer}.mchev{color:var(--acc);font-weight:700}.meal.cl .ent{display:none}
 .ent{display:flex;gap:10px;align-items:center;padding:8px 0;cursor:pointer}
 .sugg{display:flex;gap:10px;align-items:center;margin:6px 0 2px;padding:10px 12px;border-radius:14px;cursor:pointer;background:color-mix(in srgb,var(--acc) 13%,transparent);border:1px dashed color-mix(in srgb,var(--acc) 50%,transparent)}.sugg .k{margin-left:auto;font-weight:600;white-space:nowrap;color:var(--acc)}.sugg button{min-height:32px;padding:4px 10px}.ent .k{margin-left:auto;font-weight:600;white-space:nowrap}
 @media(max-width:420px){.ring{grid-template-columns:120px minmax(0,1fr)}.ring svg{width:120px;height:120px}}
@@ -540,7 +540,7 @@ async function syncFoods(manual){const tok=ghTok();if(!tok){if(manual)toast('Bit
     try{localStorage.setItem('fc-ghat',String(Date.now()))}catch(e){}if(manual)toast(changed?'Lebensmittel im Repository gespeichert':'Alles aktuell');const st=$('#ghst');if(st)st.textContent=ghInfo()}
   catch(e){noFoodSync=false;if(manual)toast('Abgleich fehlgeschlagen: '+e.message);console.log(e)}}
 function ghInfo(){try{const t=+localStorage.getItem('fc-ghat')||0;return t?'Zuletzt abgeglichen: '+new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}catch(e){return''}}
-const APPV='2026.12.12-71';
+const APPV='2026.12.12-72';
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV&&!document.getElementById('updbar')){const b=document.createElement('div');b.id='updbar';b.innerHTML='<span>Neue Version verfügbar</span><button class="sm pri">Jetzt laden</button>';b.querySelector('button').onclick=async()=>{window.__wantReload=true;try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(x=>x.update()))}catch(e){}location.reload()};document.body.appendChild(b)}}catch(e){}}
 function dlg(title,html,btns){const d=document.createElement('div');d.id='dlg';d.innerHTML=`<div class="dbox"><h3>${esc(title)}</h3><div class="sm">${html}</div><div class="dbtn">${btns.map((b,i)=>`<button class="${b.cls||''}" data-di="${i}">${esc(b.l)}</button>`).join('')}</div></div>`;
   document.body.appendChild(d);const close=()=>d.remove();d.addEventListener('click',e=>{if(e.target===d)close()});d.querySelectorAll('[data-di]').forEach(x=>x.onclick=()=>{close();const f=btns[+x.dataset.di].f;f&&f()});return close}
@@ -897,9 +897,9 @@ function rHeute(){
   <div style="margin-top:8px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px"><input id="wkg" inputmode="decimal" placeholder="kg" value="${wd?esc(kg(wd.kg)):''}" aria-label="Gewicht in kg"><input id="wbf" inputmode="decimal" placeholder="KF %" value="${wd&&wd.bf?esc(kg(wd.bf)):''}" aria-label="Körperfett in Prozent"><span class="xs mute" id="wst" style="align-self:center;min-width:64px"></span></div><button class="ghost sm" data-act="wclip" style="margin-top:6px">↻ Aus Health übernehmen</button></div>`;
   h+=waterSteps();h+=waterHint();
   h+=`<div class="card">`;
-  for(const sl of SLOTS){const es=dayEnts(day).filter(e=>e.slot===sl);const k=es.reduce((a,e)=>a+e.kcal,0);
-    h+=`<div class="meal"><div class="row"><h3 class="sp" style="margin:0">${sl}</h3><span class="mute sm">${k?n0(k)+' kcal':''}</span><button class="sm pri" data-act="addFood" data-slot="${sl}" aria-label="${sl} hinzufügen">+</button></div>`;
-    h+=es.map(e=>`<div class="ent" data-act="editEnt" data-id="${esc(e.id)}"><div><div>${esc(e.name)}</div><div class="xs mute">${e.ul?esc(e.ul)+' · ':e.g?esc(kg(e.g))+' g · ':''}${n0(e.c)} KH · ${n0(e.p)} EW · ${n0(e.f)} F</div></div><span class="k">${n0(e.kcal)}</span></div>`).join('')+suggRow(sl)+'</div>';}
+  const mcol=mealCol();for(const sl of SLOTS){const es=dayEnts(day).filter(e=>e.slot===sl);const k=es.reduce((a,e)=>a+e.kcal,0);const cl=mcol.includes(sl);
+    h+=`<div class="meal${cl?' cl':''}"><div class="row${es.length?' mhd':''}" data-act="${es.length?'mealTog':''}" data-slot="${sl}" role="button" aria-expanded="${!cl}"><h3 class="sp" style="margin:0">${sl}<span class="mchev">${es.length?(cl?' ›':' ⌄'):''}</span>${cl&&es.length?`<span class="xs mute" style="font-weight:400"> · ${es.length} ${es.length===1?'Eintrag':'Einträge'}</span>`:''}</h3><span class="mute sm">${k?n0(k)+' kcal':''}</span><button class="sm pri" data-act="addFood" data-slot="${sl}" aria-label="${sl} hinzufügen">+</button></div>`;
+    h+=es.map(e=>`<div class="ent" data-act="editEnt" data-id="${esc(e.id)}"><div><div>${esc(e.name)}</div><div class="xs mute">${e.ul?esc(e.ul)+' · ':e.g?esc(kg(e.g))+' g · ':''}${n0(e.c)} KH · ${n0(e.p)} EW · ${n0(e.f)} F</div></div><span class="k">${n0(e.kcal)}</span></div>`).join('')+(cl?'':suggRow(sl))+'</div>';}
   h+=`</div><div class="row"><button data-act="newRecipe">+ Mahlzeit erstellen</button><button data-act="foods">Meine Lebensmittel</button><button data-act="copyDay">Vortag kopieren</button></div>`;
   $('#v-heute').innerHTML=h;bindW();
 }
@@ -1716,7 +1716,8 @@ async function wpaste(txt,opt={}){const L=(typeof txt==='string'?txt:($('#wpaste
 async function exportAll(){const t=JSON.stringify({profile:S.profile,plans:S.plans,sessions:S.sessions,foods:S.foods,recipes:S.recipes,days:S.days,wmon:S.wmon,notes:S.notes});try{await navigator.clipboard.writeText(t);toast('Daten kopiert ('+Math.round(t.length/1024)+' KB)')}catch(e){toast('Kopieren nicht möglich')}}
 
 /* ---------- Ereignisse ---------- */
-const A={dprev:()=>{day=addD(day,-1);render()},dnext:()=>{day=addD(day,1);render()},dtoday:()=>{day=today();render()},close:closeSheet,back,
+function mealCol(){try{return JSON.parse(localStorage.getItem('fc-mcol')||'[]')}catch(e){return[]}}
+const A={mealTog:b=>{const c=mealCol(),sl=b.dataset.slot,i=c.indexOf(sl);i<0?c.push(sl):c.splice(i,1);try{localStorage.setItem('fc-mcol',JSON.stringify(c))}catch(e){}render()},dprev:()=>{day=addD(day,-1);render()},dnext:()=>{day=addD(day,1);render()},dtoday:()=>{day=today();render()},close:closeSheet,back,
   saveW,water,waterSet,stepsSet,cardioAdd:()=>cardioSheet(null),cardioEdit:b=>cardioSheet(+b.dataset.i,b.dataset.d),phaseGo:async b=>{const p=S.profile;p.goal=b.dataset.to;const k=+b.dataset.k;if(k>=1200){p.targets={...(p.targets||{}),kcal:k};p.targets.c=carbsOf(tgt())}await put('profile/me',p);toast('Ziel umgestellt: '+GOALS[p.goal]);render()},phaseLater:()=>{try{localStorage.setItem('fc-phx',Date.now()+14*864e5)}catch(e){}render()},info:b=>infoSheet(b.dataset.k),memDel:async b=>{S.profile.mem.splice(+b.dataset.i,1);await put('profile/me',S.profile);rCoach()},memAdd:async()=>{const t=$('#memnew').value.trim();if(!t)return;(S.profile.mem=S.profile.mem||[]).push({t,d:today()});await put('profile/me',S.profile);rCoach()},syncFoods:()=>syncFoods(true),addFood:b=>addFoodSheet(b.dataset.slot),editEnt:b=>entSheet(b.dataset.id),foods:foodsSheet,
   copyDay:async()=>{const p=dayEnts(addD(day,-1));if(!p.length){toast('Vortag ist leer');return}const d=S.days[day]||{id:day,ents:[]};d.ents=[...(d.ents||[]),...p.map(e=>({...e,id:uid()}))];S.days[day]=d;await saveDay(day);render();toast(p.length+' Einträge kopiert')},
   pick:b=>amountSheet(b.dataset.t,b.dataset.id,b.dataset.slot),newFood:b=>foodEditor(b.dataset.bc?{id:'f'+uid(),name:'',brand:'',basis:'100g',kcal:'',p:'',c:'',f:'',portion_g:'',barcode:b.dataset.bc}:null,b.dataset.slot,true),
