@@ -508,19 +508,19 @@ const REPO=(()=>{const o=(location.hostname.match(/^([^.]+)\.github\.io$/)||[])[
 const shareFood=f=>{const x={...f};delete x.fav;delete x.uses;return x};
 const b64e=t=>btoa(unescape(encodeURIComponent(t))),b64d=b=>decodeURIComponent(escape(atob(String(b).replace(/\s/g,''))));
 async function loadSharedFoods(){try{const r=await fetch('daten/lebensmittel.json',{cache:'no-cache'});if(!r.ok)return;const j=await r.json();let ch=0;noFoodSync=true;
-  for(const f of j.foods||[]){const l=S.foods[f.id];if(!l||(f.upd||0)>(l.upd||0)){const nf={...f};if(l&&l.fav!=null)nf.fav=l.fav;S.foods[f.id]=nf;await put('foods/'+f.id,nf);ch++}}noFoodSync=false;if(ch&&stack.length===0)render()}catch(e){noFoodSync=false}}
+  const own=!!ghTok();for(const f of j.foods||[]){const l=S.foods[f.id];if(!l||(f.upd||0)>(l.upd||0)){const nf={...f};nf.fav=l&&l.fav!=null?l.fav:false;S.foods[f.id]=nf;await put('foods/'+f.id,nf);ch++}else if(!own&&l.fav==null){l.fav=false;await put('foods/'+f.id,l);ch++}}noFoodSync=false;if(ch&&stack.length===0)render()}catch(e){noFoodSync=false}}
 function foodSyncSoon(){if(!ghTok())return;clearTimeout(foodSyncT);foodSyncT=setTimeout(()=>syncFoods(false),4000)}
 async function syncFoods(manual){const tok=ghTok();if(!tok){if(manual)toast('Bitte zuerst den GitHub-Token eintragen');return}
   const url=`https://api.github.com/repos/${REPO.o}/${REPO.r}/contents/daten/lebensmittel.json`;const H={Authorization:'Bearer '+tok,Accept:'application/vnd.github+json'};
   try{let sha=null,remote=[];const g=await fetch(url+'?ref=main',{headers:H,cache:'no-store'});if(g.ok){const j=await g.json();sha=j.sha;try{remote=JSON.parse(b64d(j.content)).foods||[]}catch(e){}}else if(g.status!==404)throw new Error(g.status===401?'Token ungültig':'GitHub '+g.status);
     const m={};for(const f of remote)m[f.id]=f;let changed=false;for(const f of Object.values(S.foods)){const r=m[f.id];if(!r||(f.upd||0)>(r.upd||0)){m[f.id]=shareFood(f);changed=true}}
-    noFoodSync=true;for(const f of Object.values(m)){const l=S.foods[f.id];if(!l||(f.upd||0)>(l.upd||0)){const nf={...f};if(l&&l.fav!=null)nf.fav=l.fav;S.foods[f.id]=nf;await put('foods/'+f.id,nf)}}noFoodSync=false;
+    noFoodSync=true;for(const f of Object.values(m)){const l=S.foods[f.id];if(!l||(f.upd||0)>(l.upd||0)){const nf={...f};nf.fav=l&&l.fav!=null?l.fav:false;S.foods[f.id]=nf;await put('foods/'+f.id,nf)}}noFoodSync=false;
     if(changed){const body={message:'Lebensmittel aktualisiert',content:b64e(JSON.stringify({app:'fitnesscoach',v:1,foods:Object.values(m).sort((a,b)=>a.name.localeCompare(b.name))})),branch:'main'};if(sha)body.sha=sha;
       const p=await fetch(url,{method:'PUT',headers:{...H,'content-type':'application/json'},body:JSON.stringify(body)});if(!p.ok)throw new Error(p.status===401||p.status===403||p.status===404?'Token ohne Schreibrecht für das Repository':'GitHub '+p.status)}
     try{localStorage.setItem('fc-ghat',String(Date.now()))}catch(e){}if(manual)toast(changed?'Lebensmittel im Repository gespeichert':'Alles aktuell');const st=$('#ghst');if(st)st.textContent=ghInfo()}
   catch(e){noFoodSync=false;if(manual)toast('Abgleich fehlgeschlagen: '+e.message);console.log(e)}}
 function ghInfo(){try{const t=+localStorage.getItem('fc-ghat')||0;return t?'Zuletzt abgeglichen: '+new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}catch(e){return''}}
-const APPV='2026.12.12-45';
+const APPV='2026.12.12-46';
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV&&!document.getElementById('updbar')){const b=document.createElement('div');b.id='updbar';b.innerHTML='<span>Neue Version verfügbar</span><button class="sm pri">Jetzt laden</button>';b.querySelector('button').onclick=async()=>{try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(x=>x.update()))}catch(e){}location.reload()};document.body.appendChild(b)}}catch(e){}}
 function dlg(title,html,btns){const d=document.createElement('div');d.id='dlg';d.innerHTML=`<div class="dbox"><h3>${esc(title)}</h3><div class="sm">${html}</div><div class="dbtn">${btns.map((b,i)=>`<button class="${b.cls||''}" data-di="${i}">${esc(b.l)}</button>`).join('')}</div></div>`;
   document.body.appendChild(d);const close=()=>d.remove();d.addEventListener('click',e=>{if(e.target===d)close()});d.querySelectorAll('[data-di]').forEach(x=>x.onclick=()=>{close();const f=btns[+x.dataset.di].f;f&&f()});return close}
@@ -817,7 +817,7 @@ function recipeEditor(r,push){
    <div class="row" style="margin-top:12px"><button class="pri sp" id="rok">Speichern</button>${S.recipes[r.id]?'<button class="bad" id="rdel">Löschen</button>':''}</div>`,
   el=>{draw(el);const q=el.querySelector('#rq');q.oninput=()=>{const s=q.value.trim().toLowerCase();el.querySelector('#rqres').innerHTML=s?Object.values(S.foods).filter(f=>f.name.toLowerCase().includes(s)).slice(0,8).map(f=>`<div class="res" data-rf="${esc(f.id)}">${esc(f.name)}</div>`).join(''):'';bindRF(el.querySelector('#rqres'),el);drawRec(el)};
    el.querySelector('#rok').onclick=async()=>{r.name=el.querySelector('#rn').value.trim();r.servings=num(el.querySelector('#rs').value)||1;if(!r.name){toast('Name fehlt');return}S.recipes[r.id]=r;await put('recipes/'+r.id,r);toast('Rezept gespeichert');back()};
-   const d=el.querySelector('#rdel');if(d)d.onclick=async()=>{delete S.recipes[r.id];await del('recipes/'+r.id);closeSheet()}},push);
+   const d=el.querySelector('#rdel');if(d)d.onclick=()=>dlg('Mahlzeit löschen?',`„${esc(r.name)}“ wird gelöscht. Bereits eingetragene Tage bleiben erhalten.`,[{l:'Abbrechen'},{l:'Löschen',cls:'bad',f:async()=>{delete S.recipes[r.id];await del('recipes/'+r.id);toast('Mahlzeit gelöscht');back()}}])},push);
 }
 /* Barcode, Etikett, Foto, Text */
 function loadZX(){return new Promise((res,rej)=>{if(window.ZXing)return res(window.ZXing);const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';s.onload=()=>res(window.ZXing);s.onerror=rej;document.head.appendChild(s)})}
@@ -854,7 +854,7 @@ function foodResults(q,slot,mode){
   it=it.filter(i=>!q||i.n.toLowerCase().includes(q));if(mfil&&mode!=='meals')it=it.filter(i=>i.t==='f'&&macroOf(i.m)===mfil);
   it.sort(mode==='recent'?(a,b)=>b.u-a.u||a.n.localeCompare(b.n):(a,b)=>a.n.localeCompare(b.n));if(mode==='recent'&&!q)it=it.filter(i=>i.u>0).concat(it.filter(i=>!i.u)).slice(0,30);
   if(!it.length)return'<p class="sm mute">'+(mode==='fav'?'Noch keine Favoriten. Tippen Sie bei einem Eintrag auf das Herz.':mode==='meals'?'Noch keine eigenen Mahlzeiten.':'Nichts gefunden.')+'</p>';
-  return it.slice(0,80).map(i=>`<div class="res" data-act="pick" data-t="${i.t}" data-id="${esc(i.x.id)}" data-slot="${esc(slot)}"><span class="fic">${foodIcon(i.x,i.t)}</span><div class="sp"><div>${esc(i.n)}</div><div class="xs mute">${esc(i.b)} · ${n0(i.m.c)} KH · ${n0(i.m.p)} EW · ${n0(i.m.f)} F</div></div><b>${n0(i.m.kcal)}</b><button class="fav${i.x.fav?' on':''}" data-fv="${i.t}:${esc(i.x.id)}" aria-label="Favorit">${i.x.fav?'♥':'♡'}</button></div>`).join('');
+  return it.slice(0,80).map(i=>`<div class="res" data-act="pick" data-t="${i.t}" data-id="${esc(i.x.id)}" data-slot="${esc(slot)}"><span class="fic">${foodIcon(i.x,i.t)}</span><div class="sp"><div>${esc(i.n)}</div><div class="xs mute">${esc(i.b)} · ${n0(i.m.c)} KH · ${n0(i.m.p)} EW · ${n0(i.m.f)} F</div></div><b>${n0(i.m.kcal)}</b>${i.t==='r'?`<button class="fav" data-act="editRecipe" data-id="${esc(i.x.id)}" aria-label="Mahlzeit bearbeiten oder löschen">✎</button>`:''}<button class="fav${i.x.fav?' on':''}" data-fv="${i.t}:${esc(i.x.id)}" aria-label="Favorit">${i.x.fav?'♥':'♡'}</button></div>`).join('');
 }
 function amountSheet(t,id,slot,entId){
   const isR=t==='r',x=isR?S.recipes[id]:S.foods[id];if(!x)return;const ent=entId&&dayEnts(day).find(e=>e.id===entId);
@@ -1330,7 +1330,7 @@ const INFO={
 INFO.rate=()=>['Zielrate',`<p>Die Zielrate zeigt, wie schnell sich Ihr Gewicht pro Woche verändern sollte, in Prozent des Körpergewichts. Die Ist-Rate kommt aus einer Regression über alle Wiegungen der letzten 28 Tage.</p>
   <p><b>Lean Bulk: +0,25 bis +0,5 % pro Woche.</b> Empfehlung eines Reviews zur Off-Season von Bodybuildern (Iraki et al. 2019). Fortgeschrittene sollten eher am unteren Ende bleiben. In kleinen kontrollierten Studien brachte ein größerer Überschuss vor allem mehr Fett, kaum mehr Muskeln (Garthe 2013, Helms 2023).</p>
   <p><b>Diät: −0,5 bis −1 % pro Woche.</b> Empfehlung für die Wettkampfdiät (Helms et al. 2014). In einer randomisierten Studie mit Leistungssportlern erhielt ein Tempo von 0,7 % pro Woche die Magermasse besser als 1,4 % (Garthe et al. 2011). Wer schon sehr schlank ist (unter 12 % KFA bei Männern, unter 20 % bei Frauen), sollte höchstens 0,5 % anpeilen.</p>
-  <p><b>Rekomposition und Erhalt:</b> Gewicht stabil, etwa ±0,1 % pro Woche. <b>Wiedereinstieg:</b> Erhalt bis leichter Überschuss, 0 bis +0,25 %.</p>
+  <p><b>Rekomposition und Erhalt:</b> Gewicht stabil, etwa ±0,1 % pro Woche.</p><p><b>Wiedereinstieg:</b> Erhalt bis leichter Überschuss, 0 bis +0,25 %.</p>
   <p>Die Studien dazu sind klein, die Werte sind Expertenempfehlungen auf dieser Basis. Liegen Sie außerhalb, schlägt die App eine Kalorienanpassung vor, höchstens 300 kcal, größere Schritte verteilt auf 2 Wochen.</p>`];
 const ib=k=>`<button class="ibtn" data-act="info" data-k="${k}" aria-label="Erklärung">i</button>`;
 function infoSheet(k){const f=INFO[k];if(!f)return;const[t,h]=f();sheet(t,`<div class="info sm">${h}</div>`,null,!!stack.length)}
