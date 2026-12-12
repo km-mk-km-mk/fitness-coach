@@ -1239,11 +1239,25 @@ function techCheck(e,box){
 
 /* Fortschritt */
 const dayNum=s=>Date.UTC(...ymd(s))/864e5;const numDay=n=>{const d=new Date(n*864e5);return z2(d.getUTCDate())+'.'+z2(d.getUTCMonth()+1)+'.'};
+/* Zielrate je Ziel in % Körpergewicht pro Woche.
+   Aufbau: 0,25–0,5 % (Iraki et al. 2019, Review zur Off-Season; Fortgeschrittene eher am unteren Ende, größere Überschüsse bringen v. a. Fett: Garthe 2013, Helms 2023).
+   Diät: 0,5–1 % (Helms et al. 2014); 0,7 % erhielt Magermasse besser als 1,4 % (Garthe et al. 2011, RCT); sehr schlank (≤ 12 % M / ≤ 20 % F) max. 0,5 % (Roberts et al. 2020).
+   Rekomposition/Erhalt: Gewicht stabil (±0,1 %). Wiedereinstieg: Erhalt bis leichter Überschuss (0–0,25 %). */
+function rateTarget(){const p=S.profile;if(!p)return null;const lb=lastBf(),kf=lb?lb.bf:+p.skf||null,lean=kf!=null&&kf<=(p.sex==='w'?20:12);
+  return({aufbau:{lo:.25,hi:.5,mid:.35,l:'Lean Bulk'},definition:{lo:.5,hi:lean?.5:1,mid:lean?.4:.7,l:'Diät',neg:1,...(lean?{lo:.3}:{})},rekomp:{lo:-.1,hi:.1,mid:0,l:'Rekomposition'},erhalt:{lo:-.1,hi:.1,mid:0,l:'Gewicht halten'},wiedereinstieg:{lo:0,hi:.25,mid:.1,l:'Wiedereinstieg'}})[p.goal]||null}
+function rateCard(en){const R=rateTarget(),w=refW();if(!R||!w)return'';const sg=R.neg?-1:1,lo=sg*(R.neg?R.hi:R.lo),hi=sg*(R.neg?R.lo:R.hi);
+  const kgw=v=>(v*w/100),fm=v=>(v>0?'+':v<0?'−':'±')+kg(Math.abs(Math.round(kgw(v)*100)/100)),pc=v=>(v>0?'+':v<0?'−':'±')+String(Math.abs(v)).replace('.',',');
+  const r2=(v,k)=>kg(Math.round(Math.abs(v)*(k?20:100))/(k?20:100)),rng=(a,b,k)=>a<0&&b>0?'±'+r2(b,k):r2(a,k)+'–'+r2(b,k);const act=en.wk!=null?en.wk/w*100:null;let st='',cl='mute',adj='';
+  if(act!=null){const inR=act>=lo-0.03&&act<=hi+0.03;cl=inR?'acc':'warn';st=inR?'Im Zielbereich.':act<lo?(R.neg?'Langsamer als geplant.':'Langsamer als geplant.'):(R.neg?'Schneller als geplant.':'Schneller als geplant.');
+    if(!inR&&en.rho){const d=Math.round(((sg*R.mid)-act)/100*w*en.rho/7/10)*10;adj=` Vorschlag: etwa ${d>0?'+':'−'}${Math.min(Math.abs(d),300)} kcal pro Tag${Math.abs(d)>150?', in 2 Schritten über 2 Wochen':''}.`}}
+  return`<div class="card"><h3>Zielrate · ${esc(R.l)}<button class="ibtn" data-act="info" data-k="rate" aria-label="Erklärung">i</button></h3>
+   <div class="kp3"><div><b style="font-size:20px">${rng(R.lo,R.hi)}<small> %</small></b><span>${R.neg?'Minus':R.lo<0?'Ziel':'Plus'}/Woche</span></div><div><b style="font-size:20px">${rng(kgw(R.lo),kgw(R.hi),1)}<small> kg</small></b><span>bei ${kg(Math.round(w*10)/10)} kg</span></div><div><b class="${cl}">${act!=null?pc(Math.round(act*100)/100):'–'}<small> %</small></b><span>Ist (28 Tage)</span></div></div>
+   <p class="xs ${cl}" style="margin:6px 0 0">${act==null?'Die Ist-Rate erscheint ab 10 Wiegungen über 2 Wochen.':st+adj}</p></div>`}
 function rFort(){
   const w=weights(),t=today();const en=energy();
   if(![1,4,26,52].includes(fortRange))fortRange=4;const wkAll=weekly(),wks=fortRange===1?wkAll.filter(x=>x.mon===monday(t)||dDiff(x.mon,monday(t))<=7):wkAll.filter(x=>dDiff(x.mon,monday(t))<fortRange*7);const cur=wkAll.find(x=>x.mon===monday(t)),lastW=wkAll[wkAll.length-1];
   const span=wks.length>1?(wks[wks.length-1].avg-wks[0].avg):null,perW=wks.length>1?span/(dDiff(wks[0].mon,wks[wks.length-1].mon)/7):null;
-  let h=`<div class="card"><h3>Körpergewicht${demoPill()}</h3><div class="seg2 full4" style="margin-top:8px">${[[1,'Woche'],[4,'4 Wo.'],[26,'6 Mon.'],[52,'1 Jahr']].map(([r,l])=>`<button data-act="frange" data-r="${r}" aria-pressed="${fortRange===r}">${l}</button>`).join('')}</div>
+  let h=rateCard(en)+`<div class="card"><h3>Körpergewicht${demoPill()}</h3><div class="seg2 full4" style="margin-top:8px">${[[1,'Woche'],[4,'4 Wo.'],[26,'6 Mon.'],[52,'1 Jahr']].map(([r,l])=>`<button data-act="frange" data-r="${r}" aria-pressed="${fortRange===r}">${l}</button>`).join('')}</div>
    <div class="kp3"><div><b>${lastW?f1(lastW.avg):'–'}<small> kg</small></b><span>Ø ${lastW?'KW '+lastW.kw:'Woche'}</span></div><div><b class="${dcls(lastW&&lastW.diff)}">${lastW?sgn(lastW.diff):'–'}<small> kg</small></b><span>zur Vorwoche</span></div><div><b class="${dcls(span)}">${span!=null?sgn(span):'–'}<small> kg</small></b><span>${{1:'in 7 Tagen',4:'in 4 Wochen',26:'in 6 Monaten',52:'in 1 Jahr'}[fortRange]||'im Zeitraum'}${perW!=null&&fortRange>4?' · '+sgn(perW)+'/Wo.':''}</span></div></div>
    <svg class="chart" id="cw"></svg><div class="legend">${fortRange===1?'<span><i class="ln"></i>Einzelwerte der letzten 7 Tage</span>':'<span><i class="ln"></i>Wochendurchschnitt</span>'}</div>
    ${fortRange===1?(()=>{const L=[];for(let i=0;i<7;i++){const d=addD(t,-i),v=w[d];L.push(`<div><span>${WD[pd(d).getDay()]}, ${fmtD(d)}</span><b>${v?kg(v.kg)+' kg':'–'}</b><span class="mute">${v&&v.bf?kg(v.bf)+' % KF':''}</span></div>`)}return`<div class="wdays" style="margin-top:12px">${L.join('')}</div>`})():''}
@@ -1294,6 +1308,11 @@ const INFO={
   <p><b>Zielgewicht.</b> Im Aufbau kommt auch Muskulatur dazu (Annahme 30 bis 50 % der Zunahme), deshalb liegt die Grenze höher, als wenn man nur Fett rechnet. In der Diät geht etwa 10 % des Verlusts als Magermasse (MATADOR 2018: 13 %).</p>
   <p><b>Messgenauigkeit.</b> BIA-Waagen liegen bei Einzelpersonen oft 3 bis 5 Prozentpunkte daneben. Aussagekräftig ist der Trend bei gleichen Bedingungen: morgens, nüchtern, nach dem Toilettengang.</p>`]
 };
+INFO.rate=()=>['Zielrate',`<p>Die Zielrate zeigt, wie schnell sich Ihr Gewicht pro Woche verändern sollte, in Prozent des Körpergewichts. Die Ist-Rate kommt aus einer Regression über alle Wiegungen der letzten 28 Tage.</p>
+  <p><b>Lean Bulk: +0,25 bis +0,5 % pro Woche.</b> Empfehlung eines Reviews zur Off-Season von Bodybuildern (Iraki et al. 2019). Fortgeschrittene sollten eher am unteren Ende bleiben. In kleinen kontrollierten Studien brachte ein größerer Überschuss vor allem mehr Fett, kaum mehr Muskeln (Garthe 2013, Helms 2023).</p>
+  <p><b>Diät: −0,5 bis −1 % pro Woche.</b> Empfehlung für die Wettkampfdiät (Helms et al. 2014). In einer randomisierten Studie mit Leistungssportlern erhielt ein Tempo von 0,7 % pro Woche die Magermasse besser als 1,4 % (Garthe et al. 2011). Wer schon sehr schlank ist (unter 12 % KFA bei Männern, unter 20 % bei Frauen), sollte höchstens 0,5 % anpeilen.</p>
+  <p><b>Rekomposition und Erhalt:</b> Gewicht stabil, etwa ±0,1 % pro Woche. <b>Wiedereinstieg:</b> Erhalt bis leichter Überschuss, 0 bis +0,25 %.</p>
+  <p>Die Studien dazu sind klein, die Werte sind Expertenempfehlungen auf dieser Basis. Liegen Sie außerhalb, schlägt die App eine Kalorienanpassung vor, höchstens 300 kcal, größere Schritte verteilt auf 2 Wochen.</p>`];
 function infoSheet(k){const f=INFO[k];if(!f)return;const[t,h]=f();sheet(t,`<div class="info sm">${h}</div>`,null,!!stack.length)}
 function rCoach(){const p=S.profile,t=tgt(),en=energy(),rec=recPF(),tr0=p.targets||{},tr={pAuto:tr0.pAuto??true,fAuto:tr0.fAuto??true};
   let h='';
