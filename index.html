@@ -578,7 +578,7 @@ async function syncFoods(manual){const tok=ghTok();if(!tok){if(manual)toast('Bit
     try{localStorage.setItem('fc-ghat',String(Date.now()))}catch(e){}if(manual)toast(changed?'Lebensmittel im Repository gespeichert':'Alles aktuell');const st=$('#ghst');if(st)st.textContent=ghInfo()}
   catch(e){noFoodSync=false;if(manual)toast('Abgleich fehlgeschlagen: '+e.message);console.log(e)}}
 function ghInfo(){try{const t=+localStorage.getItem('fc-ghat')||0;return t?'Zuletzt abgeglichen: '+new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}catch(e){return''}}
-const APPV='2026.12.13-119';
+const APPV='2026.12.13-120';
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV&&!document.getElementById('updbar')){const b=document.createElement('div');b.id='updbar';b.innerHTML='<span>Neue Version verfügbar</span><button class="sm pri">Jetzt laden</button>';b.querySelector('button').onclick=async()=>{window.__wantReload=true;try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(x=>x.update()))}catch(e){}location.reload()};document.body.appendChild(b)}}catch(e){}}
 function dlg(title,html,btns){const d=document.createElement('div');d.id='dlg';d.innerHTML=`<div class="dbox"><h3>${esc(title)}</h3><div class="sm">${html}</div><div class="dbtn">${btns.map((b,i)=>`<button class="${b.cls||''}" data-di="${i}">${esc(b.l)}</button>`).join('')}</div></div>`;
   document.body.appendChild(d);const close=()=>d.remove();d.addEventListener('click',e=>{if(e.target===d)close()});d.querySelectorAll('[data-di]').forEach(x=>x.onclick=()=>{close();const f=btns[+x.dataset.di].f;f&&f()});return close}
@@ -608,13 +608,17 @@ function ciCtx(){const L=[],td=today(),t=tgt(),I=rateInfo(),en=energy(),w=refW()
 function stagCtx(){const L=[];const seen=new Set();for(const p of Object.values(S.plans||{}))for(const e of p.ex){if(seen.has(e.id)||isTimed(e)||!stagn(e.id))continue;seen.add(e.id);const h=histR(e.id).slice(0,4);const sg=suggest({...e,sets:e.sets||2});
     L.push(`- ${e.name}${e.variant?' ('+e.variant+')':''}, Bereich ${e.lo}-${e.hi}: `+h.map(x=>fmtD(x.date)+' '+x.sets.map(y=>kg(y.w)+'×'+y.r+(y.rir!==''&&y.rir!=null?'@'+y.rir:'')).join(', ')).join(' | ')+(sg.lines[0]?` · App-Vorschlag Satz 1: ${kg(sg.lines[0].w)}×${sg.lines[0].r} (${sg.lines[0].why})`:''))}
   return L.length?'\n\nSTAGNIERENDE ÜBUNGEN (letzte Einheiten, kg×Wdh@Reserve):\n'+L.join('\n'):''}
-/* Krafttrend: bester geschätzter Maximalwert (e1RM, bei Zeitübungen längste Zeit) der letzten 3 Wochen gegen 3 bis 7 Wochen vorher, je mindestens 2 Einheiten.
-   Aufbau, Rekomposition, Wiedereinstieg: Steigerung erwartet, unter +1 % = Stagnation. Diät und Halten: Kraft halten reicht, erst ein Rückgang ab 5 % ist ein Warnsignal (Defizit oder Erholung prüfen). */
-function strTrend(exId){const h=histR(exId),td=today(),T=isTimed({id:exId});const v=x=>T?Math.max(0,...x.sets.map(s=>+s.r||0)):best(x.sets);
-  const A=h.filter(x=>dDiff(x.date,td)<=21&&v(x)>0),B=h.filter(x=>{const g=dDiff(x.date,td);return g>21&&g<=49&&v(x)>0});if(A.length<2||B.length<2)return null;
-  const a=Math.max(...A.map(v)),b=Math.max(...B.map(v));return b>0?{a,b,ch:a/b-1}:null}
-const holdGoal=()=>{const g=S.profile&&S.profile.goal;return g==='definition'||g==='erhalt'};
-function stagn(exId){if(holdGoal())return false;const t=strTrend(exId);return!!t&&t.ch<=.01}
+/* Krafttrend: bester geschätzter Maximalwert (e1RM, bei Zeitübungen längste Zeit) im aktuellen Fenster gegen das Fenster davor, je mindestens 2 Einheiten.
+   Anfänger (erste 12 Wochen Training) und Wiedereinstieg: 2-Wochen-Fenster, Steigerung unter 2 % = Stagnation (hier sollte fast jede Woche etwas dazukommen).
+   Aufbau und Rekomposition: 3-Wochen-Fenster, unter +1 % (also praktisch keine Wiederholung mehr) = Stagnation.
+   Diät und Halten: Kraft halten reicht, erst ein Rückgang ab 5 % ist ein Warnsignal. */
+function strMode(){const g=S.profile&&S.profile.goal,first=S.sessions.length?S.sessions[S.sessions.length-1].date:null,novice=first&&dDiff(first,today())<84;
+  return g==='definition'||g==='erhalt'?{w:21,min:null,hold:true}:g==='wiedereinstieg'||novice?{w:14,min:.02,fast:true}:{w:21,min:.01}}
+function strTrend(exId){const M=strMode(),h=histR(exId),td=today(),T=isTimed({id:exId});const v=x=>T?Math.max(0,...x.sets.map(s=>+s.r||0)):best(x.sets);
+  const A=h.filter(x=>dDiff(x.date,td)<=M.w&&v(x)>0),B=h.filter(x=>{const g=dDiff(x.date,td);return g>M.w&&g<=M.w+28&&v(x)>0});if(A.length<2||B.length<2)return null;
+  const a=Math.max(...A.map(v)),b=Math.max(...B.map(v));return b>0?{a,b,ch:a/b-1,M}:null}
+const holdGoal=()=>!!strMode().hold;
+function stagn(exId){const M=strMode();if(M.hold)return false;const t=strTrend(exId);return!!t&&t.ch<M.min}
 function strDrop(exId){const t=strTrend(exId);return!!t&&t.ch<=-.05}
 const strPill=id=>strDrop(id)?'<span class="pill warn">Kraft sinkt</span>':stagn(id)?'<span class="pill warn">Stagnation</span>':'';
 const step=w=>w<20?1.25:w<70?2.5:5;
