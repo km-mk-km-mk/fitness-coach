@@ -388,7 +388,7 @@ const LIBRAW=[
 ['kg_legr','Beinheben hängend','Klimmzugstange','Bauch','Körpergewicht',8,15,'An der Stange hängen.','Beine bzw. Knie kontrolliert nach oben führen, langsam senken.','Kein Schwung.'],
 ['kg_plank','Planks','Körpergewicht, Sekunden','Bauch','Körpergewicht',30,60,'Unterarme unter den Schultern, Körper gerade.','Position halten.','Becken nicht absinken lassen.'],
 ['kg_ext','Hyperextensions','Rückenstrecker-Bank','Rücken','Körpergewicht',10,15,'Hüfte auf dem Polster, Füße fixiert.','Oberkörper senken und bis zur neutralen Linie heben.','Nicht überstrecken.'],
-['kg_rtw','Russian Twist','Körpergewicht oder Gewicht','Bauch','Körpergewicht',12,20,'Sitzend, Oberkörper leicht zurück.','Oberkörper abwechselnd zur Seite drehen.','Rücken gerade.'],
+['kg_rtw','Russian Twist','mit Gewicht, Sekunden','Bauch','Körpergewicht',30,45,'Sitzend, Oberkörper leicht zurück.','Oberkörper abwechselnd zur Seite drehen.','Rücken gerade.'],
 /* Stretching (Wdh.-Spalte = Sekunden) */
 ['st_chest','Brustdehnung','Türrahmen oder Säule, Sekunden','Stretching','Dehnung',30,45,'Unterarm an Türrahmen oder Säule, Ellbogen auf Schulterhöhe.','Oberkörper langsam wegdrehen bis zur Dehnung in der Brust, halten.','Nicht in den Schmerz.'],
 ['st_lat','Lat-Dehnung','Stange oder Bank, Sekunden','Stretching','Dehnung',30,45,'Hände an einer Stange oder auf einer Bank.','Hüfte nach hinten schieben, Oberkörper absenken, halten.','Rücken lang.'],
@@ -406,7 +406,7 @@ const LIBRAW=[
 ['st_tspine','Brustwirbel-Rotation','Seitlage, Sekunden','Stretching','Dehnung',30,45,'Seitlage, Knie angewinkelt, Arme vorn.','Oberen Arm nach hinten öffnen, Blick folgt, halten.','Knie bleiben am Boden.'],
 ['st_wgs','World’s Greatest Stretch','Mobilisation, Sekunden','Stretching','Dehnung',30,60,'Tiefer Ausfallschritt, Hand neben dem vorderen Fuß.','Ellbogen zum Boden, dann Arm nach oben aufdrehen, Seite wechseln.','Hinteres Bein gestreckt.']
 ];
-const EXLIB=LIBRAW.map(r=>({id:r[0],name:r[1],variant:r[2],cat:r[3],eq:r[4],lo:r[5],hi:r[6],sets:2,rest:r[3]==='Stretching'?30:120,timed:r[3]==='Stretching'||r[0]==='kg_plank',g:r[7]?{s:r[7],a:r[8],c:r[9]}:null}));
+const EXLIB=LIBRAW.map(r=>({id:r[0],name:r[1],variant:r[2],cat:r[3],eq:r[4],lo:r[5],hi:r[6],sets:2,rest:r[3]==='Stretching'?30:120,timed:r[3]==='Stretching'||r[0]==='kg_plank'||r[0]==='kg_rtw',g:r[7]?{s:r[7],a:r[8],c:r[9]}:null}));
 const LIBM={};EXLIB.forEach(e=>LIBM[e.id]=e);
 
 const S={wdemo:{},kdemo:{},guides:{},fuse:{},msx:[],plans:{},sessions:[],foods:{},recipes:{},days:{},wmon:{},hmon:{},notes:{},checkins:[],chat:[],active:null,profile:null};
@@ -554,7 +554,7 @@ async function syncFoods(manual){const tok=ghTok();if(!tok){if(manual)toast('Bit
     try{localStorage.setItem('fc-ghat',String(Date.now()))}catch(e){}if(manual)toast(changed?'Lebensmittel im Repository gespeichert':'Alles aktuell');const st=$('#ghst');if(st)st.textContent=ghInfo()}
   catch(e){noFoodSync=false;if(manual)toast('Abgleich fehlgeschlagen: '+e.message);console.log(e)}}
 function ghInfo(){try{const t=+localStorage.getItem('fc-ghat')||0;return t?'Zuletzt abgeglichen: '+new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}catch(e){return''}}
-const APPV='2026.12.13-101';
+const APPV='2026.12.13-102';
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV&&!document.getElementById('updbar')){const b=document.createElement('div');b.id='updbar';b.innerHTML='<span>Neue Version verfügbar</span><button class="sm pri">Jetzt laden</button>';b.querySelector('button').onclick=async()=>{window.__wantReload=true;try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(x=>x.update()))}catch(e){}location.reload()};document.body.appendChild(b)}}catch(e){}}
 function dlg(title,html,btns){const d=document.createElement('div');d.id='dlg';d.innerHTML=`<div class="dbox"><h3>${esc(title)}</h3><div class="sm">${html}</div><div class="dbtn">${btns.map((b,i)=>`<button class="${b.cls||''}" data-di="${i}">${esc(b.l)}</button>`).join('')}</div></div>`;
   document.body.appendChild(d);const close=()=>d.remove();d.addEventListener('click',e=>{if(e.target===d)close()});d.querySelectorAll('[data-di]').forEach(x=>x.onclick=()=>{close();const f=btns[+x.dataset.di].f;f&&f()});return close}
