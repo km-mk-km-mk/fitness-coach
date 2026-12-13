@@ -424,7 +424,7 @@ function moveEnt(id){const en=dayEnts(day).find(x=>x.id===id);if(!en)return;cons
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600)}
 const stack=[];
 function sheet(title,html,mount,push,full){if(!push)stack.length=0;stack.push([title,html,mount,!!full]);showSheet()}
-function showSheet(){const[t,h,m,fu]=stack[stack.length-1];setTimeout(()=>{if(!$('#chat'))pinSheet()},0);$('#sheetbox').classList.toggle('full',!!fu);$('#stitle').textContent=t;$('#sbody').innerHTML=typeof h==='function'?h():h;$('#sback').hidden=stack.length<2;$('#sheet').classList.add('on');document.body.style.overflow='hidden';m&&m($('#sbody'));$('#sheetbox').scrollTop=0}
+function showSheet(){const[t,h,m,fu]=stack[stack.length-1];setTimeout(()=>{if(!$('#chat'))pinSheet()},0);$('#sheetbox').classList.toggle('full',!!fu);$('#stitle').textContent=t;$('#sback').hidden=stack.length<2;$('#sheet').classList.add('on');document.body.style.overflow='hidden';try{$('#sbody').innerHTML=typeof h==='function'?h():h;m&&m($('#sbody'))}catch(e){showErr(e,'#sbody')}$('#sheetbox').scrollTop=0}
 function closeSheet(){stack.length=0;$('#sheet').classList.remove('on');{const sh=$('#sheet'),sb=$('#sheetbox');sh.style.top=sh.style.height=sh.style.bottom='';if(sb)sb.style.maxHeight=''}document.body.style.overflow='';$('#sbody').innerHTML='';render()}
 function back(){stack.pop();stack.length?showSheet():closeSheet()}
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
@@ -579,7 +579,7 @@ async function syncFoods(manual){const tok=ghTok();if(!tok){if(manual)toast('Bit
     try{localStorage.setItem('fc-ghat',String(Date.now()))}catch(e){}if(manual)toast(changed?'Lebensmittel im Repository gespeichert':'Alles aktuell');const st=$('#ghst');if(st)st.textContent=ghInfo()}
   catch(e){noFoodSync=false;if(manual)toast('Abgleich fehlgeschlagen: '+e.message);console.log(e)}}
 function ghInfo(){try{const t=+localStorage.getItem('fc-ghat')||0;return t?'Zuletzt abgeglichen: '+new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}catch(e){return''}}
-const APPV='2026.12.13-125';
+const APPV='2026.12.13-126';
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV&&!document.getElementById('updbar')){const b=document.createElement('div');b.id='updbar';b.innerHTML='<span>Neue Version verfügbar</span><button class="sm pri">Jetzt laden</button>';b.querySelector('button').onclick=async()=>{window.__wantReload=true;try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(x=>x.update()))}catch(e){}location.reload()};document.body.appendChild(b)}}catch(e){}}
 function dlg(title,html,btns){const d=document.createElement('div');d.id='dlg';d.innerHTML=`<div class="dbox"><h3>${esc(title)}</h3><div class="sm">${html}</div><div class="dbtn">${btns.map((b,i)=>`<button class="${b.cls||''}" data-di="${i}">${esc(b.l)}</button>`).join('')}</div></div>`;
   document.body.appendChild(d);const close=()=>d.remove();d.addEventListener('click',e=>{if(e.target===d)close()});d.querySelectorAll('[data-di]').forEach(x=>x.onclick=()=>{close();const f=btns[+x.dataset.di].f;f&&f()});return close}
@@ -1129,8 +1129,14 @@ function render(){document.documentElement.dataset.sex=S.profile&&S.profile.sex=
   $('#dnav').style.display=tab==='heute'?'':'none';
   $('#dlabel').textContent=day===today()?'Heute':WD[pd(day).getDay()]+', '+fmtD(day);
   if(!S.profile)return;
-  ({heute:rHeute,training:rTraining,lauf:rLauf,fort:rFort,coach:rCoach})[tab]();
+  try{({heute:rHeute,training:rTraining,lauf:rLauf,fort:rFort,coach:rCoach})[tab]()}catch(e){showErr(e,'#v-'+tab)}
 }
+/* Fehler sichtbar machen statt leerer Seite */
+function showErr(e,sel){console.error(e);const m=(e&&e.message||String(e))+'\n'+String(e&&e.stack||'').split('\n').slice(0,3).join('\n')+'\nVersion '+APPV;const el=sel&&document.querySelector(sel);
+  const h=`<div class="card" style="border:1px solid var(--bad)"><b>Hier ist ein Fehler aufgetreten.</b><p class="sm mute" style="margin:6px 0">Bitte ein Bildschirmfoto davon an Marcel schicken.</p><pre class="xs" style="white-space:pre-wrap;word-break:break-word;margin:0 0 10px">${esc(m)}</pre><button class="sm" onclick="location.reload()">Neu laden</button></div>`;
+  if(el){el.hidden=false;el.innerHTML=h}else toast('Fehler: '+(e&&e.message||e))}
+window.addEventListener('error',ev=>{try{if(ev.error)toast('Fehler: '+ev.error.message)}catch(x){}});
+window.addEventListener('unhandledrejection',ev=>{try{const r=ev.reason;if(r&&r.name!=='AbortError'&&!/Load failed|Failed to fetch|NetworkError/.test(r.message||''))toast('Fehler: '+(r.message||r))}catch(x){}});
 
 /* Heute */
 function dayEnts(d){return(S.days[d]?.ents)||[]}
