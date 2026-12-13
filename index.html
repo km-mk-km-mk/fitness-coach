@@ -554,7 +554,7 @@ async function syncFoods(manual){const tok=ghTok();if(!tok){if(manual)toast('Bit
     try{localStorage.setItem('fc-ghat',String(Date.now()))}catch(e){}if(manual)toast(changed?'Lebensmittel im Repository gespeichert':'Alles aktuell');const st=$('#ghst');if(st)st.textContent=ghInfo()}
   catch(e){noFoodSync=false;if(manual)toast('Abgleich fehlgeschlagen: '+e.message);console.log(e)}}
 function ghInfo(){try{const t=+localStorage.getItem('fc-ghat')||0;return t?'Zuletzt abgeglichen: '+new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}catch(e){return''}}
-const APPV='2026.12.13-86';
+const APPV='2026.12.13-87';
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV&&!document.getElementById('updbar')){const b=document.createElement('div');b.id='updbar';b.innerHTML='<span>Neue Version verfügbar</span><button class="sm pri">Jetzt laden</button>';b.querySelector('button').onclick=async()=>{window.__wantReload=true;try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(x=>x.update()))}catch(e){}location.reload()};document.body.appendChild(b)}}catch(e){}}
 function dlg(title,html,btns){const d=document.createElement('div');d.id='dlg';d.innerHTML=`<div class="dbox"><h3>${esc(title)}</h3><div class="sm">${html}</div><div class="dbtn">${btns.map((b,i)=>`<button class="${b.cls||''}" data-di="${i}">${esc(b.l)}</button>`).join('')}</div></div>`;
   document.body.appendChild(d);const close=()=>d.remove();d.addEventListener('click',e=>{if(e.target===d)close()});d.querySelectorAll('[data-di]').forEach(x=>x.onclick=()=>{close();const f=btns[+x.dataset.di].f;f&&f()});return close}
@@ -1221,15 +1221,17 @@ function rhythm(){return(S.profile&&S.profile.rhythm)||null}
 function plannedFixed(d){const r=rhythm();if(!r||!r.seq||!r.seq.length||!r.start)return null;const k=dDiff(r.start,d);if(k<0)return null;const id=r.seq[k%r.seq.length];return id==='rest'?'rest':S.plans[id]?id:null}
 /* Dynamischer Rhythmus: richtet sich nach der letzten Einheit. Verpasste Einheiten rutschen nach, andere Einheit verschiebt den Rhythmus. */
 let schedC=null;
-function schedule(){const r=rhythm();if(!r||!r.seq||!r.seq.length)return null;const td=today();const key=td+'|'+S.sessions.length+'|'+(S.sessions[0]&&S.sessions[0].date)+'|'+JSON.stringify(r.seq);if(schedC&&schedC.key===key)return schedC.m;
-  const seq=r.seq,L=seq.length;const ss=S.sessions.filter(x=>seq.includes(x.plan)).sort((a,b)=>b.date.localeCompare(a.date));const last=ss[0];if(!last){schedC={key,m:null};return null}
-  const occ=seq.map((x,i)=>x===last.plan?i:-1).filter(i=>i>=0);let idx=occ[0];
-  if(occ.length>1&&ss[1]){const prevW=i=>{for(let k=1;k<=L;k++){const x=seq[(i-k+L)%L];if(x!=='rest')return x}return null};const hit=occ.find(i=>prevW(i)===ss[1].plan);if(hit!=null)idx=hit}
+function schedule(){const r=rhythm();if(!r||!r.seq||!r.seq.length)return null;const td=today();const key=td+'|'+S.sessions.length+'|'+(S.sessions[0]&&S.sessions[0].date)+'|'+JSON.stringify(r.seq)+'|'+r.start;if(schedC&&schedC.key===key)return schedC.m;
+  const seq=r.seq,L=seq.length;const ss=S.sessions.filter(x=>seq.includes(x.plan)).sort((a,b)=>b.date.localeCompare(a.date));let last=ss[0];
+  /* Tag 1 gilt, solange seit diesem Datum noch keine Einheit aus dem Rhythmus stattfand */
+  const fromStart=r.start&&(!last||r.start>last.date);if(!last&&!fromStart){schedC={key,m:null};return null}
+  let idx;if(fromStart){last={date:addD(r.start,-1)};idx=L-1}else{const occ=seq.map((x,i)=>x===last.plan?i:-1).filter(i=>i>=0);idx=occ[0];
+  if(occ.length>1&&ss[1]){const prevW=i=>{for(let k=1;k<=L;k++){const x=seq[(i-k+L)%L];if(x!=='rest')return x}return null};const hit=occ.find(i=>prevW(i)===ss[1].plan);if(hit!=null)idx=hit}}
   const m={};let c=last.date,i=idx,guard=0;const end=addD(td,70);
   while(c<end&&guard++<400){i=(i+1)%L;c=addD(c,1);const it=seq[i];if(it==='rest'){if(c>=td)m[c]='rest';continue}if(c<td)c=td;if(m[c]&&m[c]!=='rest'){c=addD(c,1)}m[c]=S.plans[it]?it:null}
   schedC={key,m};return m}
 function plannedFor(d){const m=schedule();if(m){if(d<today())return null;return m[d]||null}return plannedFixed(d)}
-const shortName=id=>{const p=S.plans[id];if(!p)return'';const m=p.name.match(/Ganzkörper\s*([A-Z])/i);return m?'GK '+m[1]:p.name.length>7?p.name.slice(0,6)+'.':p.name};
+const shortName=id=>{const p=S.plans[id];if(!p)return'';const m=p.name.match(/Ganzkörper\s*([A-Z])/i);if(m)return'GK '+m[1];const k=p.name.match(/^(\S+?)körper\b/i);if(k&&k[1].toLowerCase()!=='ganz')return k[1][0].toUpperCase()+k[1].slice(1);return p.name.length>7?p.name.slice(0,6)+'.':p.name};
 let wkOff=0;
 function calHtml(){const r=rhythm();const td=today();const mon=addD(monday(td),wkOff*7);let h='';
   const days=Array.from({length:7},(_,i)=>addD(mon,i));
@@ -1244,14 +1246,18 @@ function calHtml(){const r=rhythm();const td=today();const mon=addD(monday(td),w
   else{let nx=null;for(let i=1;i<=14;i++){const p=plannedFor(addD(td,i));if(p&&p!=='rest'){nx=[i,p];break}}h+=`<p class="sm" style="margin:8px 0 0"><b>Heute Pause.</b>${nx?` <span class="mute">${esc(S.plans[nx[1]].name)} ${nx[0]===1?'morgen':'in '+nx[0]+' Tagen'}.</span>`:''}</p>`}
   h+=`</div>`;
   return h}
-function rhyEdit(){const cur=rhythm();let seq=cur?[...cur.seq]:['gka','rest','gkb','rest','gka','rest','rest'];let start=cur?cur.start:today();
+function rhyPre(){const ok=a=>a.every(x=>x==='rest'||S.plans[x]);const out=RPRE.filter(p=>ok(p[1]));const P=plansSorted().filter(p=>!p.temp&&!/^gk[ab]$|^torso$|^limbs$/.test(p.id)),nm=p=>p.name,R='rest';
+  if(P.length===2){const[a,b]=P;out.unshift([nm(a)+'/'+nm(b)+' im Wechsel, 3× pro Woche (14 Tage)',[a.id,R,b.id,R,a.id,R,R,b.id,R,a.id,R,b.id,R,R]],[nm(a)+' · '+nm(b)+' · Pause',[a.id,b.id,R]],[nm(a)+' · Pause · '+nm(b)+' · Pause',[a.id,R,b.id,R]])}
+  else if(P.length===3){const[a,b,c]=P;out.unshift([nm(a)+' · '+nm(b)+' · '+nm(c)+' · Pause',[a.id,b.id,c.id,R]],[nm(a)+' · Pause · '+nm(b)+' · Pause · '+nm(c)+' · Pause · Pause',[a.id,R,b.id,R,c.id,R,R]])}
+  else if(P.length===1)out.unshift([nm(P[0])+' · Pause',[P[0].id,R]]);return out}
+function rhyEdit(){const cur=rhythm();const PRE=rhyPre();let seq=cur?[...cur.seq]:PRE.length?[...PRE[0][1]]:['rest'];let start=cur?cur.start:today();
   const body=()=>`<p class="sm" style="margin:0 0 6px">Folge festlegen ${ib('rhythm')}</p>
-   <div class="chips">${RPRE.map((p,i)=>`<button class="sm" data-pre="${i}">${esc(p[0])}</button>`).join('')}</div>
+   <div class="chips" style="flex-wrap:wrap">${PRE.map((p,i)=>`<button class="sm" data-pre="${i}">${esc(p[0])}</button>`).join('')}</div>
    <div class="card">${seq.map((id,i)=>`<div class="row" style="padding:5px 0;flex-wrap:nowrap"><span class="xs mute" style="width:52px">Tag ${i+1}</span><select data-si="${i}" class="sp"><option value="rest"${id==='rest'?' selected':''}>Pause</option>${plansSorted().map(p=>`<option value="${esc(p.id)}"${id===p.id?' selected':''}>${esc(p.name)}</option>`).join('')}</select><button class="sm" data-sd="${i}" aria-label="Tag entfernen">✕</button></div>`).join('')}</div>
    <div class="row"><button class="sm" id="radd">+ Tag</button><span class="sp"></span><label class="xs mute" for="rst">Tag 1 ist am</label><input id="rst" type="date" value="${esc(start)}" style="width:160px"></div>
    <div class="row" style="margin-top:12px"><button class="pri sp" id="rok">Speichern</button>${cur?'<button class="bad" id="rdel">Entfernen</button>':''}</div>`;
   sheet('Trainingsrhythmus',body,el=>{const re=()=>{stack[stack.length-1][1]=body;showSheet()};
-   el.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{seq=RPRE[+b.dataset.pre][1].map(x=>x==='rest'||S.plans[x]?x:'rest');re()});
+   el.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{seq=[...PRE[+b.dataset.pre][1]];re()});
    el.querySelectorAll('[data-si]').forEach(s=>s.onchange=()=>{seq[+s.dataset.si]=s.value});el.querySelectorAll('[data-sd]').forEach(b=>b.onclick=()=>{if(seq.length>1){seq.splice(+b.dataset.sd,1);re()}});
    el.querySelector('#radd').onclick=()=>{seq.push('rest');re()};el.querySelector('#rst').onchange=ev=>{start=ev.target.value||today()};
    el.querySelector('#rok').onclick=async()=>{S.profile.rhythm={seq,start};await put('profile/me',S.profile);toast('Rhythmus gespeichert');closeSheet()};
