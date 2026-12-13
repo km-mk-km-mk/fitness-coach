@@ -579,7 +579,7 @@ async function syncFoods(manual){const tok=ghTok();if(!tok){if(manual)toast('Bit
     try{localStorage.setItem('fc-ghat',String(Date.now()))}catch(e){}if(manual)toast(changed?'Lebensmittel im Repository gespeichert':'Alles aktuell');const st=$('#ghst');if(st)st.textContent=ghInfo()}
   catch(e){noFoodSync=false;if(manual)toast('Abgleich fehlgeschlagen: '+e.message);console.log(e)}}
 function ghInfo(){try{const t=+localStorage.getItem('fc-ghat')||0;return t?'Zuletzt abgeglichen: '+new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}catch(e){return''}}
-const APPV='2026.12.13-126';
+const APPV='2026.12.13-127';
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV&&!document.getElementById('updbar')){const b=document.createElement('div');b.id='updbar';b.innerHTML='<span>Neue Version verfügbar</span><button class="sm pri">Jetzt laden</button>';b.querySelector('button').onclick=async()=>{window.__wantReload=true;try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(x=>x.update()))}catch(e){}location.reload()};document.body.appendChild(b)}}catch(e){}}
 function dlg(title,html,btns){const d=document.createElement('div');d.id='dlg';d.innerHTML=`<div class="dbox"><h3>${esc(title)}</h3><div class="sm">${html}</div><div class="dbtn">${btns.map((b,i)=>`<button class="${b.cls||''}" data-di="${i}">${esc(b.l)}</button>`).join('')}</div></div>`;
   document.body.appendChild(d);const close=()=>d.remove();d.addEventListener('click',e=>{if(e.target===d)close()});d.querySelectorAll('[data-di]').forEach(x=>x.onclick=()=>{close();const f=btns[+x.dataset.di].f;f&&f()});return close}
@@ -955,6 +955,10 @@ function runToday(){const pl=runPlan();if(!pl)return null;const t=today(),w=runW
   else if(run.k==='q'&&legTm)note='Morgen ist Beintraining geplant: dort die Beine leichter halten.';
   if(!note){const nl=open.find(x=>x.k==='l'&&x.date===addD(t,1));if(nl&&legT)note='Morgen langer Lauf: heute keine schweren Beinübungen.'}
   return{...base,k:run.k,n:run.n,run,t:run.t,d:runSum(run),why,note}}
+/* Hinweis im Training-Tab, wenn aktives Lauftraining eingestellt ist */
+function runHint(){let T=null;try{T=runToday()}catch(e){console.error(e)}
+  if(!T)return`<h2>Laufen</h2><div class="card" data-tab="lauf" style="cursor:pointer"><div class="row"><span class="sp sm">${S.profile.race?'Laufplan im Tab „Laufen“':'Laufziel festlegen für einen Wochenplan'}</span><span class="mute">›</span></div></div>`;
+  return`<h2>Laufen</h2><div class="card" data-tab="lauf" style="cursor:pointer"><div class="row" style="flex-wrap:nowrap"><b class="sp">${esc(T.t||'')}</b><span class="mute">›</span></div>${T.d?`<p class="sm mute" style="margin:4px 0 0">${esc(T.d)}</p>`:''}${T.note?`<p class="sm" style="margin:6px 0 0">${esc(T.note)}</p>`:''}</div>`}
 let runWkOff=0;
 function runDetail(wi,n){const pl=runPlan();if(!pl)return;const w=pl.weeks[wi],x=w&&w.runs[n];if(!x)return;
   const body=()=>{const done=runWeekDone(w)[n],c=done&&!done.manual?done:null;const P=pl.P,Z=hrZones();
